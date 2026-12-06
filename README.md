@@ -123,7 +123,10 @@ for chronological age (a gain of 0.024). Here, with follow-up to 2019, the value
 | Ages 80-84 | included | excluded (top-coding differs across cycles) |
 
 The fasting rule matters most: glucose is one of the nine biomarkers, and non-fasting values add noise, which may explain
-the slightly lower AUC here. A fasting-only sensitivity analysis is the next check. The published correction to Liu et
+the slightly lower AUC here. Restricting to people who fasted at least 8 hours, as Liu et al. did (`fasting`
+command, 20 splits, `results/fasting_8h/`), confirms it: PhenoAge reaches 0.869 [0.861, 0.877] and its gain over age +
+sex rises to +0.034 [+0.025, +0.041], better in 20 of 20 splits. The ordering of the clocks is unchanged (Ridge-clock gap
++0.023, boosted-clock gap +0.011). The published correction to Liu et
 al. (PLoS Medicine 16(2): e1002760, 2019) gives the final constant as 0.09165, the value used here; the 0.090165 in the
 first version of this project was a transcription error.
 
