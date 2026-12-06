@@ -149,6 +149,20 @@ was derived for mortality. KDM, which never saw a death, comes within 0.005 of i
 adds as much. So the signal is in how far a person's blood values sit from a healthy pattern, not in "age-likeness",
 and the main finding does not depend on the choice of clock.
 
+These are design-based intervals for the same three gains, from one split (seed 42). Primary sampling units are
+resampled within strata, using the examination weights (1,000 replicates, 89 strata, 180 PSUs;
+`python -m longevity_audit.cli survey-clocks`):
+
+| Gap added to age + sex | Survey-weighted AUC gain [95% design-based interval] |
+|---|---|
+| PhenoAge | +0.025 [+0.019, +0.030] |
+| KDM | +0.022 [+0.017, +0.028] |
+| HD | +0.022 [+0.016, +0.028] |
+
+All three intervals are well clear of zero and overlap each other. This survey interval for PhenoAge (+0.025) differs
+from the earlier one (+0.033) because the model differs: here the age-residualised gap is added to age and sex, while
+there PhenoAge replaced chronological age, on the population of the main audit.
+
 **What the numbers say**
 1. **Biological age adds real information.** Phenotypic Age raises the 10-year AUC by about three points over age and
    sex (0.838 → 0.869), with a confidence interval well away from zero, in both sexes, every age band and every
