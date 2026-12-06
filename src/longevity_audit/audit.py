@@ -154,6 +154,7 @@ def run(df: pd.DataFrame, out_dir: str = "results", seed: int = 42, n_boot: int 
                                           "auc_age_sex": float(roc_auc_score(yy, s.p0)) if ok else None,
                                           "auc_age_sex_pagap": float(roc_auc_score(yy, s.p)) if ok else None,
                                           "observed": float(yy.mean()), "predicted": float(s.p.mean())}
+    run.last_test = tek.assign(**{f"pred_{k}": v for k, v in preds.items()})
     Path(out_dir).mkdir(parents=True, exist_ok=True)
     Path(out_dir, "audit_summary.json").write_text(json.dumps(res, indent=1))
     Path(out_dir, "audit_summary.md").write_text(markdown(res))
@@ -180,3 +181,28 @@ def markdown(r: Dict) -> str:
             L.append(f"| {g}: {k} | {v['n']} | {v['deaths']} | {f(v['auc_age_sex'])} | {f(v['auc_age_sex_pagap'])} | "
                      f"{v['observed']:.3f} | {v['predicted']:.3f} |")
     return "\n".join(L) + "\n"
+
+
+def survey_bootstrap(test: pd.DataFrame, models, base: str = "age_sex", n_boot: int = 1000, seed: int = 0) -> Dict:
+    """Design-based intervals for the gain in 10-year AUC: resample primary sampling units with replacement within
+    each stratum (strata and PSUs are cycle-specific), keep the combined examination weights, and recompute the
+    survey-weighted AUC (Rao-Wu style bootstrap, without the rescaling factor)."""
+    t = test.copy()
+    t["stratum"] = t.CYCLE.astype(str) + ":" + t.SDMVSTRA.astype(int).astype(str)
+    t["psu"] = t.stratum + ":" + t.SDMVPSU.astype(int).astype(str)
+    y = t.dead10.values.astype(int); w = t.WTMEC_COMB.values
+    groups = {h: g.psu.unique() for h, g in t.groupby("stratum")}
+    idx_by_psu = {p: np.where(t.psu.values == p)[0] for p in t.psu.unique()}
+    r = np.random.default_rng(seed); out = {m: [] for m in models}
+    point = {m: roc_auc_score(y, t[f"pred_{m}"], sample_weight=w) - roc_auc_score(y, t[f"pred_{base}"], sample_weight=w)
+             for m in models}
+    for _ in range(n_boot):
+        idx = np.concatenate([idx_by_psu[p] for h, ps in groups.items() for p in r.choice(ps, len(ps))])
+        yb, wb = y[idx], w[idx]
+        if yb.min() == yb.max():
+            continue
+        b0 = roc_auc_score(yb, t[f"pred_{base}"].values[idx], sample_weight=wb)
+        for m in models:
+            out[m].append(roc_auc_score(yb, t[f"pred_{m}"].values[idx], sample_weight=wb) - b0)
+    return {m: {"gain_weighted": float(point[m]), "lo": float(np.quantile(v, .025)), "hi": float(np.quantile(v, .975)),
+                "n_psu": int(t.psu.nunique()), "n_strata": int(t.stratum.nunique())} for m, v in out.items()}

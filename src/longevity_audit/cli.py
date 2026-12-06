@@ -22,11 +22,16 @@ def main(argv=None):
     r = sub.add_parser("repeat", help="the audit on 20 different train/test splits")
     r.add_argument("--input", default="data/processed/nhanes_1999_2010_mort.csv")
     r.add_argument("--out", default="results/repeated_splits"); r.add_argument("--seeds", type=int, default=20)
+    v = sub.add_parser("survey", help="design-based (strata/PSU) intervals for the AUC gains")
+    v.add_argument("--input", default="data/processed/nhanes_1999_2010_mort.csv")
+    v.add_argument("--out", default="results/survey_design"); v.add_argument("--n-boot", type=int, default=1000)
     args = p.parse_args(argv)
     if args.command == "download":
         download(args.raw)
     elif args.command == "prepare":
         print(f"rows={len(build(args.raw, args.out))}")
+    elif args.command == "survey":
+        survey(pd.read_csv(args.input), args.out, args.n_boot)
     elif args.command == "repeat":
         repeat(pd.read_csv(args.input), args.out, args.seeds)
     else:
@@ -54,6 +59,19 @@ def repeat(df, out: str, seeds: int = 20) -> None:
                      f"[{d.quantile(.025):+.4f}, {d.quantile(.975):+.4f}] | {int((d > 0).sum())} of {len(d)} |")
     Path(f"{out}/summary.json").write_text(json.dumps(summary, indent=1, default=float))
     Path(f"{out}/summary.md").write_text("\n".join(lines) + "\n"); print("\n".join(lines))
+
+
+def survey(df, out: str, n_boot: int) -> None:
+    from .audit import survey_bootstrap
+    run(df, out, seed=42, n_boot=50)
+    models = ["phenoage", "age_sex_pagap", "age_sex_rgap", "age_sex_bgap", "age_sex_bio"]
+    res = survey_bootstrap(run.last_test, models, n_boot=n_boot)
+    Path(out).mkdir(parents=True, exist_ok=True); Path(f"{out}/survey_gains.json").write_text(json.dumps(res, indent=1))
+    lines = [f"Design-based bootstrap: {n_boot} replicates, PSUs resampled within strata "
+             f"({next(iter(res.values()))['n_strata']} strata, {next(iter(res.values()))['n_psu']} PSUs).", "",
+             "| Added to age + sex | Survey-weighted gain in AUC [95% design-based interval] |", "|---|---|"]
+    lines += [f"| {m} | {v['gain_weighted']:+.4f} [{v['lo']:+.4f}, {v['hi']:+.4f}] |" for m, v in res.items()]
+    Path(f"{out}/survey_gains.md").write_text("\n".join(lines) + "\n"); print("\n".join(lines))
 
 
 if __name__ == "__main__":

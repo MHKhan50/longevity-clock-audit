@@ -60,3 +60,13 @@ def test_end_to_end_on_a_synthetic_cohort(tmp_path):
 def test_2001_variable_names_are_harmonised():
     from longevity_audit.data import RENAME
     assert RENAME == {"LBDSCR": "LBXSCR", "LBDSAPSI": "LBXSAPSI"}
+
+
+def test_survey_bootstrap_runs():
+    from longevity_audit.audit import survey_bootstrap
+    r = np.random.default_rng(1); n = 600
+    t = pd.DataFrame({"CYCLE": 1999, "SDMVSTRA": r.integers(1, 4, n), "SDMVPSU": r.integers(1, 3, n),
+                      "dead10": r.integers(0, 2, n), "WTMEC_COMB": r.uniform(1, 3, n)})
+    t["pred_age_sex"] = r.random(n); t["pred_x"] = t.dead10 * 0.5 + r.random(n) * 0.5
+    res = survey_bootstrap(t, ["x"], n_boot=50)["x"]
+    assert res["lo"] < res["gain_weighted"] < res["hi"] and res["n_strata"] == 3 and res["gain_weighted"] > 0
