@@ -27,6 +27,8 @@ XPT_URLS = ["https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/{y}/DataFiles/{f}.xpt"
 MORT_URL = ("https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/"
             "NHANES_{y}_{y1}_MORT_2019_PUBLIC.dat")
 DEMO_COLS = ["SEQN", "RIDAGEYR", "RIAGENDR", "RIDRETH1", "SDMVSTRA", "SDMVPSU"]
+# 2001-2002 (L40_B) names two of the variables differently.
+RENAME = {"LBDSCR": "LBXSCR", "LBDSAPSI": "LBXSAPSI"}
 LAB_COLS = ["LBXSAL", "LBXSCR", "LBXSGL", "LBXSAPSI", "LBXLYPCT", "LBXMCVSI", "LBXRDW", "LBXWBCSI", "LBXCRP"]
 
 
@@ -95,6 +97,7 @@ def build(raw_dir: str = "data/raw", out_csv: str = "data/processed/nhanes_1999_
         d = d[DEMO_COLS].assign(WTMEC_COMB=w.values, CYCLE=y)
         for f in (bio, cbc, crp):
             lab = pd.read_sas(raw / f"{f}.xpt", format="xport")
+            lab = lab.rename(columns={k: v for k, v in RENAME.items() if k in lab.columns and v not in lab.columns})
             keep = ["SEQN"] + [c for c in LAB_COLS if c in lab.columns and c not in d.columns]
             d = d.merge(lab[keep], on="SEQN", how="left", validate="one_to_one")
         m = read_mortality(raw / f"NHANES_{y}_{y+1}_MORT_2019_PUBLIC.dat")

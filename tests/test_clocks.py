@@ -55,3 +55,8 @@ def test_end_to_end_on_a_synthetic_cohort(tmp_path):
     assert m["age_sex_bio"]["auc_10y"] > m["age_sex"]["auc_10y"]
     assert res["delta_auc_vs_age_sex"]["age_sex_pagap"][0] > 0
     assert (tmp_path / "audit_summary.md").exists()
+
+
+def test_2001_variable_names_are_harmonised():
+    from longevity_audit.data import RENAME
+    assert RENAME == {"LBDSCR": "LBXSCR", "LBDSAPSI": "LBXSAPSI"}
