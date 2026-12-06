@@ -159,9 +159,10 @@ resampled within strata, using the examination weights (1,000 replicates, 89 str
 | KDM | +0.022 [+0.017, +0.028] |
 | HD | +0.022 [+0.016, +0.028] |
 
-All three intervals are well clear of zero and overlap each other. This survey interval for PhenoAge (+0.025) differs
-from the earlier one (+0.033) because the model differs: here the age-residualised gap is added to age and sex, while
-there PhenoAge replaced chronological age, on the population of the main audit.
+All three intervals are well clear of zero and overlap each other. The PhenoAge gap gains less here (+0.025) than in
+the main audit's survey table (+0.032). That is expected, because each number comes from a single split and the two
+analyses use different train/test splits and sample filters. The finding to rely on is the 20-split comparison above;
+these intervals show that the design does not change it.
 
 **What the numbers say**
 1. **Biological age adds real information.** Phenotypic Age raises the 10-year AUC by about three points over age and
