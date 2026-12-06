@@ -1,0 +1,51 @@
+{
+ "age": {
+  "auc_mean": 0.8302923028381937,
+  "gain_mean": -0.0049167709958735486,
+  "gain_lo": -0.006916741504415258,
+  "gain_hi": -0.002535067848948004,
+  "splits_with_gain": 0
+ },
+ "age_sex": {
+  "auc_mean": 0.8352090738340671,
+  "gain_mean": 0.0,
+  "gain_lo": 0.0,
+  "gain_hi": 0.0,
+  "splits_with_gain": 0
+ },
+ "phenoage": {
+  "auc_mean": 0.8635814027216495,
+  "gain_mean": 0.02837232888758246,
+  "gain_lo": 0.02254910397886619,
+  "gain_hi": 0.035020104697086614,
+  "splits_with_gain": 20
+ },
+ "age_sex_pagap": {
+  "auc_mean": 0.8631324142948719,
+  "gain_mean": 0.027923340460805003,
+  "gain_lo": 0.023041949328814995,
+  "gain_hi": 0.03367853872488945,
+  "splits_with_gain": 20
+ },
+ "age_sex_rgap": {
+  "auc_mean": 0.8552385234546962,
+  "gain_mean": 0.020029449620629285,
+  "gain_lo": 0.013437931459182012,
+  "gain_hi": 0.027526863064793204,
+  "splits_with_gain": 20
+ },
+ "age_sex_bgap": {
+  "auc_mean": 0.8454793263828723,
+  "gain_mean": 0.010270252548805203,
+  "gain_lo": 0.004195160222591995,
+  "gain_hi": 0.0157100458341479,
+  "splits_with_gain": 20
+ },
+ "age_sex_bio": {
+  "auc_mean": 0.8679792156847208,
+  "gain_mean": 0.03277014185065366,
+  "gain_lo": 0.0278031406315362,
+  "gain_hi": 0.040192548642538226,
+  "splits_with_gain": 20
+ }
+}
