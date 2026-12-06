@@ -34,9 +34,6 @@ def main(argv=None):
         print(open(f"{args.out}/audit_summary.md").read())
 
 
-if __name__ == "__main__":
-    main()
-
 
 def repeat(df, out: str, seeds: int = 20) -> None:
     """Split-to-split variation: the AUC gain of each model over age + sex on `seeds` different 70/30 splits."""
@@ -57,3 +54,7 @@ def repeat(df, out: str, seeds: int = 20) -> None:
                      f"[{d.quantile(.025):+.4f}, {d.quantile(.975):+.4f}] | {int((d > 0).sum())} of {len(d)} |")
     Path(f"{out}/summary.json").write_text(json.dumps(summary, indent=1, default=float))
     Path(f"{out}/summary.md").write_text("\n".join(lines) + "\n"); print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()
