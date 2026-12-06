@@ -28,6 +28,9 @@ def main(argv=None):
     fa = sub.add_parser("fasting", help="sensitivity analysis: only people who fasted at least 8 hours")
     fa.add_argument("--input", default="data/processed/nhanes_1999_2010_mort.csv")
     fa.add_argument("--out", default="results/fasting_8h"); fa.add_argument("--seeds", type=int, default=20)
+    k = sub.add_parser("clocks", help="PhenoAge vs KDM vs homeostatic dysregulation on the same splits")
+    k.add_argument("--input", default="data/processed/nhanes_1999_2010_mort.csv")
+    k.add_argument("--out", default="results/clock_comparison"); k.add_argument("--seeds", type=int, default=20)
     args = p.parse_args(argv)
     if args.command == "download":
         download(args.raw)
@@ -40,6 +43,9 @@ def main(argv=None):
         df = add_fasting(pd.read_csv(args.input))
         print(f"fasting hours known for {df.PHAFSTHR.notna().mean():.1%}; at least 8 h: {(df.PHAFSTHR >= 8).mean():.1%}")
         repeat(df[df.PHAFSTHR >= 8].reset_index(drop=True), args.out, args.seeds)
+    elif args.command == "clocks":
+        from .more_clocks import compare
+        compare(pd.read_csv(args.input), args.out, args.seeds)
     elif args.command == "repeat":
         repeat(pd.read_csv(args.input), args.out, args.seeds)
     else:
