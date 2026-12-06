@@ -130,6 +130,25 @@ sex rises to +0.034 [+0.025, +0.041], better in 20 of 20 splits. The ordering of
 al. (PLoS Medicine 16(2): e1002760, 2019) gives the final constant as 0.09165, the value used here; the 0.090165 in the
 first version of this project was a transcription error.
 
+### Three biological-age methods on the same splits
+Is the gain specific to PhenoAge? This compares two other published methods on the same nine biomarkers, population
+and 20 splits. Klemera-Doubal (KDM) is fitted on age alone; homeostatic dysregulation (HD) is the log Mahalanobis
+distance from training adults aged 20-30. Both are fitted on the training part of each split, and each gap is
+residualised on age (`python -m longevity_audit.cli clocks`; `results/clock_comparison/`). In this table, people with
+all nine biomarkers and a 10-year outcome are included: n = 24,105, 2,644 deaths.
+
+| Model | 10-year AUC | Gain over age + sex [smallest, largest] | Splits better | C-index | Correlation with age |
+|---|---|---|---|---|---|
+| age + sex | 0.833 | | | 0.819 | |
+| + PhenoAge gap | 0.862 | **+0.029** [+0.023, +0.033] | 20 of 20 | 0.843 | 0.91 |
+| + KDM gap | 0.858 | +0.024 [+0.019, +0.029] | 20 of 20 | 0.840 | 0.94 |
+| + HD | 0.859 | +0.026 [+0.022, +0.032] | 20 of 20 | 0.841 | 0.23 |
+
+All three methods add 2.4 to 2.9 AUC points in every split. PhenoAge is best by a small margin, which fits, because it
+was derived for mortality. KDM, which never saw a death, comes within 0.005 of it. HD barely tracks age (r = 0.23) yet
+adds as much. So the signal is in how far a person's blood values sit from a healthy pattern, not in "age-likeness",
+and the main finding does not depend on the choice of clock.
+
 **What the numbers say**
 1. **Biological age adds real information.** Phenotypic Age raises the 10-year AUC by about three points over age and
    sex (0.838 → 0.869), with a confidence interval well away from zero, in both sexes, every age band and every
@@ -165,6 +184,9 @@ bash scripts/run_mac.sh
 - Levine et al. (2018). An epigenetic biomarker of aging for lifespan and healthspan. Aging 10(4):573-591.
 - Liu et al. (2018). A new aging measure captures morbidity and mortality risk across diverse subpopulations from
   NHANES IV: a cohort study. PLoS Medicine 15(12): e1002718; correction: PLoS Medicine 16(2): e1002760 (2019).
+- Klemera, P. and Doubal, S. (2006). A new approach to the concept and computation of biological age. Mech Ageing Dev 127:240-248.
+- Cohen, A. A. et al. (2013). A novel statistical approach shows evidence for multi-system physiological dysregulation during aging. Mech Ageing Dev 134:110-117.
+- Kwon, D. and Belsky, D. W. (2021). A toolkit for quantifying aging using the BioAge R package. GeroScience 43:2795-2808.
 - Moqri et al. (2023). Biomarkers of aging for the identification and evaluation of longevity interventions. Cell.
 
 ## Licence and citation
