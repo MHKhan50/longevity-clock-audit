@@ -54,7 +54,7 @@ def ece(y, p, bins: int = 10) -> float:
 
 def cal_slope(y, p) -> float:
     lo = np.log(np.clip(p, 1e-6, 1 - 1e-6) / (1 - np.clip(p, 1e-6, 1 - 1e-6)))
-    return float(LogisticRegression(C=1e6, max_iter=1000).fit(lo.reshape(-1, 1), y).coef_[0, 0])
+    return float(LogisticRegression(C=1e4, max_iter=1000).fit(lo.reshape(-1, 1), y).coef_[0, 0])
 
 
 def prepare(df: pd.DataFrame) -> Dict:
@@ -80,8 +80,8 @@ def run(df: pd.DataFrame, out_dir: str = "results", seed: int = 42, n_boot: int 
     # Shortcut test: does "the panel is incomplete" predict death beyond age and sex? (all adults with an outcome)
     k = d[k10].assign(sex=(d.RIAGENDR == 2).astype(float), incomplete=(~d.complete).astype(float))
     if k.incomplete.nunique() == 2:
-        lr = lambda cols: LogisticRegression(max_iter=2000).fit(k[cols], k.dead10.astype(int))
-        m1 = lr(["RIDAGEYR", "sex", "incomplete"])
+        k = k.assign(age10=k.RIDAGEYR / 10)
+        m1 = LogisticRegression(max_iter=2000).fit(k[["age10", "sex", "incomplete"]], k.dead10.astype(int))
         res["missingness"]["incomplete_log_odds_adjusted"] = float(m1.coef_[0][2])
         res["missingness"]["incomplete_odds_ratio_adjusted"] = float(np.exp(m1.coef_[0][2]))
 
