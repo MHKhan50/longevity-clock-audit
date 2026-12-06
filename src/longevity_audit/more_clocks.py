@@ -62,7 +62,7 @@ class HD:
         return np.log(np.sqrt(np.einsum("ij,jk,ik->i", Z, self.icov, Z)))
 
 
-def one_split(d: pd.DataFrame, seed: int) -> Dict:
+def one_split(d: pd.DataFrame, seed: int, keep_preds: bool = False) -> Dict:
     tr, te = train_test_split(d.index.values, test_size=0.3, random_state=seed, stratify=d.dead10.astype(int))
     X = ridge_features(d).values; age = d.RIDAGEYR.values.astype(float)
     itr = d.index.get_indexer(tr); ite = d.index.get_indexer(te)
@@ -73,17 +73,21 @@ def one_split(d: pd.DataFrame, seed: int) -> Dict:
     female = (d.RIAGENDR.values == 2).astype(float); y = d.dead10.values.astype(int)
     base = np.c_[age, female]
 
-    def fit_score(F):
+    preds = {}
+
+    def fit_score(F, name):
         m = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000)).fit(F[itr], y[itr])
-        p = m.predict_proba(F[ite])[:, 1]
+        p = m.predict_proba(F[ite])[:, 1]; preds[name] = p
         return roc_auc_score(y[ite], p), c_index(d.PERMTH_EXM.values[ite], d.died.values[ite].astype(int), p)
 
-    out = {"age_sex": fit_score(base)}
+    out = {"age_sex": fit_score(base, "age_sex")}
     for name, ba in clocks.items():
         lr = LinearRegression().fit(age[itr, None], ba[itr])
         gap = ba - lr.predict(age[:, None])
-        out[name] = fit_score(np.c_[base, gap])
+        out[name] = fit_score(np.c_[base, gap], name)
         out[name + "_corr_age"] = float(np.corrcoef(age[ite], ba[ite])[0, 1])
+    if keep_preds:
+        out["test"] = d.iloc[ite].assign(**{f"pred_{k}": v for k, v in preds.items()})
     return out
 
 
@@ -115,4 +119,23 @@ def compare(df: pd.DataFrame, out_dir: str, seeds: int = 20) -> Dict:
                  f"{r['splits_better']} of {seeds} | {r['c_index']:.3f} | {r['corr_with_age']:.2f} |")
     Path(out_dir, "clock_comparison.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
+    return res
+
+
+def survey_clocks(df: pd.DataFrame, out_dir: str, n_boot: int = 1000, seed: int = 42) -> Dict:
+    """Design-based intervals (PSUs resampled within strata, examination weights) for each clock's AUC gain on one
+    split, the same procedure as `cli survey` for PhenoAge."""
+    from .audit import survey_bootstrap
+    d = prepare(df)["all"]
+    d = d[d.complete & d.dead10.notna()].reset_index(drop=True)
+    r = one_split(d, seed, keep_preds=True)
+    res = survey_bootstrap(r["test"], ["phenoage", "kdm", "hd"], n_boot=n_boot)
+    Path(out_dir).mkdir(parents=True, exist_ok=True)
+    Path(out_dir, "survey_clock_gains.json").write_text(json.dumps(res, indent=1))
+    v0 = next(iter(res.values()))
+    L = [f"Design-based bootstrap: {n_boot} replicates, PSUs resampled within strata ({v0['n_strata']} strata, "
+         f"{v0['n_psu']} PSUs); split seed {seed}.", "",
+         "| Gap added to age + sex | Survey-weighted gain in AUC [95% design-based interval] |", "|---|---|"]
+    L += [f"| {k} | {v['gain_weighted']:+.4f} [{v['lo']:+.4f}, {v['hi']:+.4f}] |" for k, v in res.items()]
+    Path(out_dir, "survey_clock_gains.md").write_text("\n".join(L) + "\n"); print("\n".join(L))
     return res

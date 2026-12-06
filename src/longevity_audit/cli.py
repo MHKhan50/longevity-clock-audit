@@ -31,6 +31,9 @@ def main(argv=None):
     k = sub.add_parser("clocks", help="PhenoAge vs KDM vs homeostatic dysregulation on the same splits")
     k.add_argument("--input", default="data/processed/nhanes_1999_2010_mort.csv")
     k.add_argument("--out", default="results/clock_comparison"); k.add_argument("--seeds", type=int, default=20)
+    ks = sub.add_parser("survey-clocks", help="design-based intervals for the PhenoAge, KDM and HD gains")
+    ks.add_argument("--input", default="data/processed/nhanes_1999_2010_mort.csv")
+    ks.add_argument("--out", default="results/clock_comparison"); ks.add_argument("--n-boot", type=int, default=1000)
     args = p.parse_args(argv)
     if args.command == "download":
         download(args.raw)
@@ -43,6 +46,9 @@ def main(argv=None):
         df = add_fasting(pd.read_csv(args.input))
         print(f"fasting hours known for {df.PHAFSTHR.notna().mean():.1%}; at least 8 h: {(df.PHAFSTHR >= 8).mean():.1%}")
         repeat(df[df.PHAFSTHR >= 8].reset_index(drop=True), args.out, args.seeds)
+    elif args.command == "survey-clocks":
+        from .more_clocks import survey_clocks
+        survey_clocks(pd.read_csv(args.input), args.out, args.n_boot)
     elif args.command == "clocks":
         from .more_clocks import compare
         compare(pd.read_csv(args.input), args.out, args.seeds)
