@@ -45,7 +45,57 @@ after the examination.
   risk, so that a model could learn it as a shortcut?).
 
 ## Results
-To be filled after the run on the full data (`results/audit_summary.md`).
+NHANES 1999-2010: 29,679 adults aged 20-79 eligible for linkage, 26,425 with all nine biomarkers, 5,270 deaths by
+2019. Test part: 7,260 people with a 10-year outcome (781 deaths); C-index on 7,928 (1,332 deaths).
+
+| Model for 10-year death | AUC | AUC (survey-weighted) | C-index | Brier | ECE | Calibration slope |
+|---|---|---|---|---|---|---|
+| age | 0.831 | 0.825 | 0.818 | 0.0799 | 0.0080 | 1.01 |
+| age + sex | 0.838 | 0.830 | 0.824 | 0.0787 | 0.0059 | 1.02 |
+| PhenoAge + sex | 0.869 | 0.863 | 0.847 | 0.0713 | 0.0113 | 1.05 |
+| age + sex + PhenoAge gap | 0.869 | 0.861 | 0.848 | 0.0712 | 0.0128 | 1.05 |
+| age + sex + Ridge-clock gap | 0.859 | 0.849 | 0.841 | 0.0733 | 0.0133 | 1.04 |
+| age + sex + boosted-clock gap | 0.851 | 0.845 | 0.832 | 0.0761 | 0.0085 | 1.06 |
+| age + sex + nine biomarkers (fitted for death) | 0.874 | 0.867 | 0.852 | 0.0696 | 0.0144 | 1.04 |
+
+| Added to age + sex | ΔAUC [95% CI] |
+|---|---|
+| PhenoAge (replacing age) | +0.032 [+0.024, +0.039] |
+| PhenoAge gap | +0.031 [+0.024, +0.037] |
+| Ridge-clock gap | +0.022 [+0.015, +0.028] |
+| Boosted-clock gap | +0.014 [+0.008, +0.018] |
+| Nine biomarkers fitted for death | +0.036 [+0.028, +0.043] |
+
+| Clock | Error vs age (MAE, years) | Correlation with age | Mean gap | Slope of gap on age |
+|---|---|---|---|---|
+| PhenoAge | 6.94 | 0.909 | −3.63 | +0.053 |
+| Ridge age clock | 12.73 | 0.439 | −0.14 | −0.821 |
+| Boosted age clock | 11.00 | 0.601 | −0.20 | −0.650 |
+
+Subgroups (age + sex → + PhenoAge gap, AUC): men 0.829 → 0.860; women 0.835 → 0.869; ages 20-39 0.675 → 0.738,
+40-59 0.647 → 0.748, 60-79 0.679 → 0.763; Mexican American 0.857 → 0.876; non-Hispanic Black 0.837 → 0.870;
+non-Hispanic White 0.829 → 0.864; other Hispanic 0.853 → 0.869; other 0.841 → 0.848 (268 people, 25 deaths).
+Observed and predicted 10-year mortality agree within 1.7 points in every group. Full table: `results/audit_summary.md`.
+
+Missingness: 11% of adults lack at least one biomarker. Their 10-year mortality is 18.0% against 11.0% for people with
+a complete panel, at the same mean age (47.0 against 47.1). Adjusted for age and sex, an incomplete panel has an
+**odds ratio of 2.19** for death within 10 years.
+
+**What the numbers say**
+1. **Biological age adds real information.** Phenotypic Age raises the 10-year AUC by about three points over age and
+   sex (0.838 → 0.869), with a confidence interval well away from zero, in both sexes, every age band and every
+   ethnic group large enough to test. It gets close to a model fitted for death directly (0.874).
+2. **Predicting age well is the wrong target.** The boosted clock predicts age better than the Ridge clock (error 11.0
+   against 12.7 years) but carries less information about death (+0.014 against +0.022). PhenoAge was built on
+   mortality, not age, and is the most informative. Ranking clocks by age accuracy would rank them in the wrong order.
+3. **Raw age gaps mislead.** The gap of the age-trained clocks falls steeply with age (slope −0.82 and −0.65): they call
+   older people "young" and younger people "old" by construction. Any claim about a person's biological age gap has to
+   be adjusted for chronological age first, as is done here.
+4. **Missing blood tests are a risk factor in themselves.** People without a complete panel are about twice as likely
+   to die within ten years at the same age. A model that sees missingness can learn it as a shortcut, and an analysis
+   that drops these people (as complete-case clocks do) studies a healthier population than the one it describes.
+5. **PhenoAge runs young in this cohort.** The mean gap is −3.6 years, so the published equation, derived on NHANES III
+   (1988-1994), does not transfer exactly to later cohorts in level, even though its ranking holds.
 
 ## Run
 ```bash
@@ -56,6 +106,9 @@ bash scripts/run_mac.sh
 - Not a clinical tool. It does not estimate any individual's "true" biological age.
 - Survey weights are used for weighted AUC only; model fitting and intervals do not use the full design (strata, PSU).
 - Serum creatinine was not recalibrated across cycles (NHANES publishes adjustment equations for some cycles).
+- One split (70/30, seed 42); intervals come from bootstrapping the test part, not from repeated splits.
+- 2001-2002 names creatinine and ALP `LBDSCR` and `LBDSAPSI`; the pipeline renames them (without this, a whole cycle
+  silently drops out).
 - Ages 80 and over are top-coded differently across cycles and are excluded.
 - The public-use mortality files are perturbed for some variables to protect confidentiality (not vital status or
   follow-up time for most records); see the NCHS documentation.
