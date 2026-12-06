@@ -11,6 +11,7 @@ Models for death, each a logistic regression on the training part:
   phenoage       PhenoAge + sex                    (biological age replaces chronological age)
   age_sex_pagap  age + sex + PhenoAge gap, residualised on age
   age_sex_rgap   age + sex + Ridge-clock gap, residualised on age
+  age_sex_bgap   age + sex + boosted-tree clock gap, residualised on age (a non-linear age clock)
   age_sex_bio    age + sex + the nine biomarkers   (fitted for death directly; the upper reference)
 """
 from __future__ import annotations
@@ -21,6 +22,7 @@ from typing import Dict
 
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.metrics import brier_score_loss, mean_absolute_error, roc_auc_score
 from sklearn.model_selection import train_test_split
@@ -75,6 +77,13 @@ def run(df: pd.DataFrame, out_dir: str = "results", seed: int = 42, n_boot: int 
     res["missingness"]["10y_mortality_incomplete"] = float(d.loc[k10 & ~d.complete, "dead10"].mean())
     res["missingness"]["age_complete"] = float(d.loc[d.complete, "RIDAGEYR"].mean())
     res["missingness"]["age_incomplete"] = float(d.loc[~d.complete, "RIDAGEYR"].mean())
+    # Shortcut test: does "the panel is incomplete" predict death beyond age and sex? (all adults with an outcome)
+    k = d[k10].assign(sex=(d.RIAGENDR == 2).astype(float), incomplete=(~d.complete).astype(float))
+    if k.incomplete.nunique() == 2:
+        lr = lambda cols: LogisticRegression(max_iter=2000).fit(k[cols], k.dead10.astype(int))
+        m1 = lr(["RIDAGEYR", "sex", "incomplete"])
+        res["missingness"]["incomplete_log_odds_adjusted"] = float(m1.coef_[0][2])
+        res["missingness"]["incomplete_odds_ratio_adjusted"] = float(np.exp(m1.coef_[0][2]))
 
     c = d[d.complete].copy()
     c["sex"] = (c.RIAGENDR == 2).astype(float)
@@ -82,16 +91,18 @@ def run(df: pd.DataFrame, out_dir: str = "results", seed: int = 42, n_boot: int 
     tr_idx, te_idx = train_test_split(c.index, test_size=0.3, random_state=seed)
     tr, te = c.loc[tr_idx].copy(), c.loc[te_idx].copy()
     ridge = make_ridge().fit(ridge_features(tr), tr.RIDAGEYR)
+    hgb = HistGradientBoostingRegressor(max_iter=300, learning_rate=0.05, random_state=seed).fit(ridge_features(tr), tr.RIDAGEYR)
     for x in (tr, te):
         x["ridgeage"] = ridge.predict(ridge_features(x))
+        x["boostage"] = hgb.predict(ridge_features(x))
     # Age gaps, raw and residualised on chronological age (fitted on training rows).
-    for col in ("phenoage", "ridgeage"):
+    for col in ("phenoage", "ridgeage", "boostage"):
         lr = LinearRegression().fit(tr[["RIDAGEYR"]], tr[col])
         for x in (tr, te):
             x[col + "_gap"] = x[col] - x.RIDAGEYR
             x[col + "_resid"] = x[col] - lr.predict(x[["RIDAGEYR"]])
     res["clocks"] = {}
-    for col in ("phenoage", "ridgeage"):
+    for col in ("phenoage", "ridgeage", "boostage"):
         g = te[col] - te.RIDAGEYR
         res["clocks"][col] = {"mae_vs_age": float(mean_absolute_error(te.RIDAGEYR, te[col])),
                               "corr_with_age": float(np.corrcoef(te.RIDAGEYR, te[col])[0, 1]),
@@ -99,6 +110,7 @@ def run(df: pd.DataFrame, out_dir: str = "results", seed: int = 42, n_boot: int 
                               "gap_slope_on_age": float(np.polyfit(te.RIDAGEYR, g, 1)[0])}
     models = {"age": ["RIDAGEYR"], "age_sex": ["RIDAGEYR", "sex"], "phenoage": ["phenoage", "sex"],
               "age_sex_pagap": ["RIDAGEYR", "sex", "phenoage_resid"], "age_sex_rgap": ["RIDAGEYR", "sex", "ridgeage_resid"],
+              "age_sex_bgap": ["RIDAGEYR", "sex", "boostage_resid"],
               "age_sex_bio": ["RIDAGEYR", "sex"] + FEATURES}
     trk, tek = tr[tr.dead10.notna()], te[te.dead10.notna()]
     def feats(x, cols):
@@ -123,7 +135,7 @@ def run(df: pd.DataFrame, out_dir: str = "results", seed: int = 42, n_boot: int 
     r = np.random.default_rng(seed); B = r.integers(0, len(y), (n_boot, len(y)))
     base = preds["age_sex"]
     res["delta_auc_vs_age_sex"] = {}
-    for name in ("phenoage", "age_sex_pagap", "age_sex_rgap", "age_sex_bio"):
+    for name in ("phenoage", "age_sex_pagap", "age_sex_rgap", "age_sex_bgap", "age_sex_bio"):
         dd = [roc_auc_score(y[b], preds[name][b]) - roc_auc_score(y[b], base[b]) for b in B]
         res["delta_auc_vs_age_sex"][name] = [float(roc_auc_score(y, preds[name]) - roc_auc_score(y, base)),
                                              float(np.quantile(dd, .025)), float(np.quantile(dd, .975))]

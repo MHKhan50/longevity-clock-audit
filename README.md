@@ -25,6 +25,8 @@ after the examination.
    is an independent cohort for it. Units are converted to the published ones (albumin g/L, creatinine µmol/L,
    glucose mmol/L, CRP mg/dL). The final constant is 0.09165.
 2. **Ridge age clock:** the nine biomarkers trained to predict chronological age, as many published clocks are.
+3. **Boosted-tree age clock:** the same target with gradient-boosted trees, a non-linear clock of the kind often
+   reported with higher age accuracy.
 
 ## Design
 - Adults aged 20-79 at examination, eligible for linkage, with all nine biomarkers; split 70/30 by person.
@@ -33,13 +35,14 @@ after the examination.
 - Outcome: death within 10 years (people alive with shorter follow-up are left out of this outcome; the C-index uses
   everyone with their full follow-up).
 - Models for death: age; age + sex; **Phenotypic Age + sex** (biological age instead of chronological age);
-  age + sex + **PhenoAge gap**; age + sex + **Ridge-clock gap**; age + sex + the nine biomarkers fitted for death
+  age + sex + **PhenoAge gap**; age + sex + **Ridge-clock gap**; age + sex + **boosted-clock gap**; age + sex + the nine biomarkers fitted for death
   directly (an upper reference). The gaps are residualised on age so that they cannot carry age back in.
 - Metrics: AUC (also with survey weights), Harrell's C-index, Brier score, expected calibration error, calibration
   slope; ΔAUC against age + sex with a bootstrap interval; subgroups by sex, age band and race/ethnicity (NHANES
   RIDRETH1), with observed against predicted 10-year mortality.
-- Missingness: share missing per biomarker, and the 10-year mortality and age of people with and without a complete
-  panel.
+- Missingness: share missing per biomarker, the 10-year mortality and age of people with and without a complete
+  panel, and the odds ratio for death of an incomplete panel adjusted for age and sex (does missingness itself carry
+  risk, so that a model could learn it as a shortcut?).
 
 ## Results
 To be filled after the run on the full data (`results/audit_summary.md`).
