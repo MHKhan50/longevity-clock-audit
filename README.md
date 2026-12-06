@@ -95,6 +95,21 @@ a complete panel, at the same mean age (47.0 against 47.1). Adjusted for age and
 The ranking is the same in every one of the 20 splits: the death-fitted reference above PhenoAge, PhenoAge above the
 Ridge clock, and the Ridge clock above the more age-accurate boosted clock. The headline split (seed 42) is typical.
 
+**Survey design.** NHANES is a complex survey, so the gains were also estimated with the combined examination weights
+and a design-based bootstrap that resamples primary sampling units within strata (89 strata, 180 PSUs, 1,000
+replicates; `results/survey_design/`). Survey-weighted gain in 10-year AUC over age + sex [95% design-based interval]:
+
+| Added to age + sex | Gain |
+|---|---|
+| PhenoAge (replacing age) | +0.033 [+0.025, +0.040] |
+| PhenoAge gap | +0.032 [+0.025, +0.038] |
+| Ridge-clock gap | +0.019 [+0.012, +0.027] |
+| Boosted-clock gap | +0.015 [+0.010, +0.020] |
+| Nine biomarkers fitted for death | +0.037 [+0.030, +0.044] |
+
+Accounting for the design does not change any conclusion: every gain stays clearly above zero, PhenoAge stays close to
+the death-fitted reference, and both age-trained clocks add less.
+
 **What the numbers say**
 1. **Biological age adds real information.** Phenotypic Age raises the 10-year AUC by about three points over age and
    sex (0.838 → 0.869), with a confidence interval well away from zero, in both sexes, every age band and every
@@ -118,7 +133,7 @@ bash scripts/run_mac.sh
 
 ## Limits
 - Not a clinical tool. It does not estimate any individual's "true" biological age.
-- Survey weights are used for weighted AUC only; model fitting and intervals do not use the full design (strata, PSU).
+- Models are fitted without weights; the survey design enters the evaluation (weighted AUC, design-based intervals).
 - Serum creatinine was not recalibrated across cycles (NHANES publishes adjustment equations for some cycles).
 - 2001-2002 names creatinine and ALP `LBDSCR` and `LBDSAPSI`; the pipeline renames them (without this, a whole cycle
   silently drops out).
