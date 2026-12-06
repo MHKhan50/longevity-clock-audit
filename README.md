@@ -110,6 +110,23 @@ replicates; `results/survey_design/`). Survey-weighted gain in 10-year AUC over 
 Accounting for the design does not change any conclusion: every gain stays clearly above zero, PhenoAge stays close to
 the death-fitted reference, and both age-trained clocks add less.
 
+**Comparison with the published validation.** Liu et al. (2018) validated Phenotypic Age on the same NHANES
+1999-2010 cycles, with mortality follow-up to 2011. They report a 10-year AUC of 0.879 for Phenotypic Age against 0.855
+for chronological age (a gain of 0.024). Here, with follow-up to 2019, the values are 0.869 against 0.831 (a gain of
+0.038 over age, 0.031 over age + sex). The direction and size agree; the remaining differences have known sources:
+
+| | Liu et al. (2018) | This audit |
+|---|---|---|
+| Follow-up | to 2011 (about 12.5 years) | to 2019 (9-20 years) |
+| Sample | 11,432 adults 20-84, fasting at least 8 hours, survey weights present | 26,425 adults 20-79 with all nine biomarkers, any fasting time |
+| Evaluation | whole sample | 30% held-out test set, 20 repeated splits, design-based intervals |
+| Ages 80-84 | included | excluded (top-coding differs across cycles) |
+
+The fasting rule matters most: glucose is one of the nine biomarkers, and non-fasting values add noise, which may explain
+the slightly lower AUC here. A fasting-only sensitivity analysis is the next check. The published correction to Liu et
+al. (PLoS Medicine 16(2): e1002760, 2019) gives the final constant as 0.09165, the value used here; the 0.090165 in the
+first version of this project was a transcription error.
+
 **What the numbers say**
 1. **Biological age adds real information.** Phenotypic Age raises the 10-year AUC by about three points over age and
    sex (0.838 → 0.869), with a confidence interval well away from zero, in both sexes, every age band and every
@@ -144,7 +161,7 @@ bash scripts/run_mac.sh
 ## Related work
 - Levine et al. (2018). An epigenetic biomarker of aging for lifespan and healthspan. Aging 10(4):573-591.
 - Liu et al. (2018). A new aging measure captures morbidity and mortality risk across diverse subpopulations from
-  NHANES IV: a cohort study. PLoS Medicine.
+  NHANES IV: a cohort study. PLoS Medicine 15(12): e1002718; correction: PLoS Medicine 16(2): e1002760 (2019).
 - Moqri et al. (2023). Biomarkers of aging for the identification and evaluation of longevity interventions. Cell.
 
 ## Licence and citation
