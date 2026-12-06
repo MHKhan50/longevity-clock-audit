@@ -81,6 +81,20 @@ Missingness: 11% of adults lack at least one biomarker. Their 10-year mortality 
 a complete panel, at the same mean age (47.0 against 47.1). Adjusted for age and sex, an incomplete panel has an
 **odds ratio of 2.19** for death within 10 years.
 
+**Robustness across 20 splits.** The whole audit was repeated on 20 different 70/30 splits (seeds 1-20;
+`results/repeated_splits/`). Gain in 10-year AUC over age + sex, mean [2.5th-97.5th percentile over splits]:
+
+| Added to age + sex | Gain | Splits with a gain |
+|---|---|---|
+| PhenoAge (replacing age) | +0.028 [+0.023, +0.035] | 20 of 20 |
+| PhenoAge gap | +0.028 [+0.023, +0.034] | 20 of 20 |
+| Ridge-clock gap | +0.020 [+0.013, +0.028] | 20 of 20 |
+| Boosted-clock gap | +0.010 [+0.004, +0.016] | 20 of 20 |
+| Nine biomarkers fitted for death | +0.033 [+0.028, +0.040] | 20 of 20 |
+
+The ranking is the same in every one of the 20 splits: the death-fitted reference above PhenoAge, PhenoAge above the
+Ridge clock, and the Ridge clock above the more age-accurate boosted clock. The headline split (seed 42) is typical.
+
 **What the numbers say**
 1. **Biological age adds real information.** Phenotypic Age raises the 10-year AUC by about three points over age and
    sex (0.838 → 0.869), with a confidence interval well away from zero, in both sexes, every age band and every
@@ -106,7 +120,6 @@ bash scripts/run_mac.sh
 - Not a clinical tool. It does not estimate any individual's "true" biological age.
 - Survey weights are used for weighted AUC only; model fitting and intervals do not use the full design (strata, PSU).
 - Serum creatinine was not recalibrated across cycles (NHANES publishes adjustment equations for some cycles).
-- One split (70/30, seed 42); intervals come from bootstrapping the test part, not from repeated splits.
 - 2001-2002 names creatinine and ALP `LBDSCR` and `LBDSAPSI`; the pipeline renames them (without this, a whole cycle
   silently drops out).
 - Ages 80 and over are top-coded differently across cycles and are excluded.
