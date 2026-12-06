@@ -10,3 +10,4 @@ data/processed/*
 !data/processed/.gitkeep
 results/repeated_splits/seed_*/
 results/survey_design/audit_summary.*
+results/fasting_8h/seed_*/

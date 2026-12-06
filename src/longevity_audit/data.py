@@ -110,3 +110,18 @@ def build(raw_dir: str = "data/raw", out_csv: str = "data/processed/nhanes_1999_
     Path(out_csv).parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(out_csv, index=False)
     return out
+
+
+# Fasting questionnaire (hours since last meal, PHAFSTHR), for the fasting-only sensitivity analysis.
+FASTING = {1999: "PH", 2001: "PH_B", 2003: "PH_C", 2005: "FASTQX_D", 2007: "FASTQX_E", 2009: "FASTQX_F"}
+
+
+def add_fasting(df: pd.DataFrame, raw_dir: str = "data/raw") -> pd.DataFrame:
+    raw = Path(raw_dir); parts = []
+    for y, f in FASTING.items():
+        dest = raw / f"{f}.xpt"
+        if not dest.exists():
+            _get([u.format(y=y, y1=y + 1, f=f) for u in XPT_URLS], dest)
+        d = pd.read_sas(dest, format="xport")
+        parts.append(d[["SEQN", "PHAFSTHR"]])
+    return df.merge(pd.concat(parts), on="SEQN", how="left")
