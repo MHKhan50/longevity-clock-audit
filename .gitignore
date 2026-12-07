@@ -11,3 +11,10 @@ data/processed/*
 results/repeated_splits/seed_*/
 results/survey_design/audit_summary.*
 results/fasting_8h/seed_*/
+paper/*.aux
+paper/*.log
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.out
+paper/*.blg
+paper/*.bbl
