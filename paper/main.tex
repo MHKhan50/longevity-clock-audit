@@ -188,7 +188,14 @@ gap): men 0.829 $\rightarrow$ 0.860, women 0.835 $\rightarrow$ 0.869; ages 20--3
 0.647 $\rightarrow$ 0.748, 60--79 0.679 $\rightarrow$ 0.763; Mexican American 0.857 $\rightarrow$ 0.876,
 non-Hispanic Black 0.837 $\rightarrow$ 0.870, non-Hispanic White 0.829 $\rightarrow$ 0.864, other Hispanic 0.853
 $\rightarrow$ 0.869. The ``other'' group (268 people, 25 deaths) moved from 0.841 to 0.848. Observed and predicted
-10-year mortality agreed within 1.7 percentage points in every group.
+10-year mortality agreed within 1.7 percentage points in every group. Figure~\ref{fig:subgroups} shows every subgroup.
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\linewidth]{fig_subgroups.pdf}
+\caption{AUC for 10-year death within each subgroup on the headline test set, for age and sex (yellow) and with the PhenoAge gap added (blue). The gain appears in every group; it is largest in middle age, where age alone discriminates least.}
+\label{fig:subgroups}
+\end{figure}
+
 
 \subsection{Predicting age well is the wrong target}
 
@@ -196,7 +203,14 @@ Table~\ref{tab:clocks} describes the clocks as age predictors. PhenoAge tracks a
 $r = 0.91$) because age is one of its inputs. Between the two age-trained clocks, the boosted clock predicts age
 better (MAE 11.0 against 12.7 years) yet adds less about death in every one of the 20 splits (+0.010 against
 +0.020; Figure~\ref{fig:gains}). Fitting more flexibly to age captures more of the age-related variation in the
-biomarkers and leaves less of the variation that is related to survival but not to age.
+biomarkers and leaves less of the variation that is related to survival but not to age. Figure~\ref{fig:accuracy} sets the two criteria against each other.
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.55\linewidth]{fig_accuracy_vs_signal.pdf}
+\caption{Error at predicting age (x) against added information about death (y; mean and 2.5th--97.5th percentile over 20 splits). Among the two clocks trained on age, the more accurate one carries less information about death.}
+\label{fig:accuracy}
+\end{figure}
+
 
 \begin{table}[t]
 \centering\small
@@ -220,7 +234,14 @@ outcome (24,105 people, 2,644 deaths). All three improved on age and sex in ever
 KDM, which is built from the biomarkers' relation to age and never sees a death, came within 0.005 of PhenoAge. HD
 correlates with age at only $r = 0.23$ and still added as much. With design-based intervals on one split the three
 gains were +0.025 [0.019, 0.030], +0.022 [0.017, 0.028] and +0.022 [0.016, 0.028]. These are lower than in
-Table~\ref{tab:splits} for PhenoAge because the split and the sample filter differ; the intervals overlap.
+Table~\ref{tab:splits} for PhenoAge because the split and the sample filter differ; the intervals overlap. Figure~\ref{fig:three} shows both kinds of interval.
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\linewidth]{fig_three_clocks.pdf}
+\caption{Gain over age and sex for three biological-age constructions: over 20 splits (circles, solid lines) and survey-weighted with design-based 95\% intervals on one split (squares, dashed). HD barely correlates with age yet adds as much as the others.}
+\label{fig:three}
+\end{figure}
+
 
 \begin{table}[t]
 \centering\small
@@ -254,7 +275,14 @@ Eleven per cent of eligible adults lacked at least one biomarker. Their 10-year 
 for people with a complete panel, at the same mean age (47.0 against 47.1 years). Adjusted for age and sex, an
 incomplete panel carried an odds ratio of 2.19 for death within 10 years. Missingness is therefore informative. A
 complete-case analysis studies a healthier population than the one a clock would be applied to. A model that can
-see missingness may learn it as a shortcut.
+see missingness may learn it as a shortcut. Figure~\ref{fig:gapmiss} illustrates both artefacts.
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{fig_gap_and_missing.pdf}
+\caption{Left: fitted linear trend of each clock's raw age gap against age on the test set. The age-trained clocks call older people ``young'' and younger people ``old''. Right: 10-year mortality of people with a complete and an incomplete blood panel, who have the same mean age.}
+\label{fig:gapmiss}
+\end{figure}
+
 
 \subsection{Agreement with the published validation}
 
@@ -264,7 +292,14 @@ The direction and size agree; the setting differs in follow-up (to 2011 against 
 hours, ages 20--84, $n = 11{,}432$, against any fasting time, ages 20--79, $n = 26{,}425$) and evaluation (whole sample
 against held-out data). Restricting to people who had fasted at least eight hours raised PhenoAge's AUC to 0.869
 [0.861, 0.877] over 20 splits, with a gain of +0.034 [0.025, 0.041] over age and sex in all 20 splits. The order of
-the clocks did not change (ridge-clock gap +0.023, boosted-clock gap +0.011).
+the clocks did not change (ridge-clock gap +0.023, boosted-clock gap +0.011). Figure~\ref{fig:fasting} compares the two populations.
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\linewidth]{fig_fasting.pdf}
+\caption{Gain in AUC over age and sex for every model, over 20 splits, in all participants (blue) and in those who had fasted at least eight hours (green). Error bars: 2.5th--97.5th percentiles.}
+\label{fig:fasting}
+\end{figure}
+
 
 \section{Discussion}
 
