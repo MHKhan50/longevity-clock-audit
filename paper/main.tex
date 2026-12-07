@@ -1,0 +1,314 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage{courier}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Accurate Age, Weaker Signal: An Audit of Blood-Based Biological-Age Clocks against Ten-Year Mortality in NHANES 1999-2010},pdfauthor={Muzammal Hussain}}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\setlength{\emergencystretch}{3em}
+
+\title{\textbf{Accurate Age, Weaker Signal:\\An Audit of Blood-Based Biological-Age Clocks\\against Ten-Year Mortality in NHANES 1999--2010}}
+\author{Muzammal Hussain\\
+\small Independent researcher, Glasgow, United Kingdom\\
+\small \href{mailto:muzammal@masmatixinnovations.co.uk}{muzammal@masmatixinnovations.co.uk}\\
+\small ORCID: \href{https://orcid.org/0009-0001-2570-5686}{0009-0001-2570-5686}}
+\date{\small December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Biological-age clocks built from routine blood tests are often judged by how well they predict chronological age.
+We asked a different question: does a clock add information about death beyond age and sex, and is it free of
+three common artefacts---an age gap that depends on age, informative missingness, and uneven subgroup performance?
+We used 26,425 adults aged 20--79 from NHANES 1999--2010 with all nine biomarkers, linked to death records to 2019
+(5,270 deaths), and evaluated every model on held-out data over 20 random 70/30 splits. Phenotypic Age (PhenoAge)
+raised the 10-year mortality AUC over age and sex by 0.028 (range over splits 0.023 to 0.035), better in all 20
+splits, and came within 0.005 of a model fitted to death directly. Two clocks trained to predict age from the same
+biomarkers added less, and the more age-accurate of them (gradient-boosted trees, error 11.0 years) added the least
+(+0.010), below a linear clock (error 12.7 years, +0.020): ranking clocks by age accuracy ranks them in the wrong
+order. The Klemera--Doubal method (+0.024) and homeostatic dysregulation (+0.026), which correlates with age at only
+$r = 0.23$, gave similar gains, so the signal lies in deviation from a healthy blood profile rather than in
+``age-likeness''. Results held with survey weights and design-based intervals, among people who had fasted at least
+eight hours, in both sexes, all age bands and all ethnic groups large enough to test. Two cautions follow. The gaps
+of age-trained clocks fall steeply with age (slopes $-0.82$ and $-0.65$), so raw gaps mislead unless adjusted. And
+people with an incomplete blood panel had twice the odds of death at the same age (odds ratio 2.19), so
+complete-case clocks describe a healthier population than the one they are applied to. Code is public; the data
+are public-use CDC/NCHS files and are not redistributed.
+\end{abstract}
+
+\section{Introduction}
+
+A biological-age clock turns a set of biomarkers into an age in years. The difference between that age and the
+calendar age, the ``age gap'', is read as faster or slower ageing and is increasingly proposed as an outcome for
+trials of longevity interventions \citep{moqri2023biomarkers,jylhava2017biological}. Many clocks are trained to
+predict chronological age and are reported with their accuracy at doing so. That target has a basic problem: a clock
+that predicted age perfectly would add nothing beyond a birth date. What matters is whether the clock carries
+information about health and survival that age does not. For DNA-methylation clocks, Zhang et al.\ showed that
+the association of the age-acceleration residual with mortality weakens as the prediction of age becomes more
+accurate \citep{zhang2019improved}. Whether the same holds for clocks built from routine blood chemistry has not been
+examined directly.
+
+Blood-chemistry clocks are attractive because the inputs are cheap and routine. Phenotypic Age
+\citep{levine2018epigenetic,liu2018phenoage} combines nine standard blood measures with age in an equation that was
+fitted to mortality in NHANES III. The Klemera--Doubal method (KDM) \citep{klemera2006new,levine2013modeling} and
+homeostatic dysregulation (HD) \citep{cohen2013novel} are alternative constructions, and the BioAge toolkit
+\citep{kwon2021bioage} made all three easy to compute. Liu et al.\ validated PhenoAge on NHANES 1999--2010 with
+mortality to 2011 \citep{liu2018phenoage}.
+
+This paper is an audit rather than a new clock. On the same NHANES cycles, with eight more years of follow-up, it
+asks four questions. (1) Does each clock add information about 10-year death beyond age and sex, on held-out data,
+and how stable is that across splits? (2) Does a more age-accurate clock carry more information about death? (3) Is
+the age gap independent of age, or does it encode regression to the mean? (4) Is missingness of the blood panel
+itself informative, so that complete-case clocks are applied to a biased population?
+
+\section{Data}
+
+We used the six NHANES cycles from 1999--2000 to 2009--2010 \citep{nhanes}: demographics, standard biochemistry,
+complete blood count and C-reactive protein (CRP), linked to the NCHS public-use Linked Mortality File with
+follow-up to 31 December 2019 \citep{nchs2022lmf}, which gives 9 to 20 years after the examination. We included
+adults aged 20--79 who were eligible for linkage; ages 80 and over were excluded because their top-coding differs
+across cycles. The nine biomarkers are albumin, creatinine, glucose, CRP, lymphocyte percentage, mean cell volume,
+red cell distribution width, alkaline phosphatase and white cell count. In 2001--2002 creatinine and alkaline
+phosphatase have different variable names (\code{LBDSCR}, \code{LBDSAPSI}); without renaming them that cycle
+silently drops out of a complete-case analysis.
+
+Of 29,679 eligible adults, 26,425 had all nine biomarkers and 5,270 of them had died by 2019. The outcome is death
+within 10 years. People alive with less than 10 years of follow-up are left out of this binary outcome; the
+C-index \citep{harrell1982evaluating} uses everyone with their full follow-up.
+
+\section{Methods}
+
+\paragraph{Clocks.}
+\emph{Phenotypic Age} uses the published equation with units converted to those of the original (albumin g/L,
+creatinine $\mu$mol/L, glucose mmol/L, CRP mg/dL) and the final constant 0.09165 given in the published correction
+\citep{liu2019correction}. It was derived on NHANES III, so the cohorts used here are independent of its derivation.
+Two \emph{age-trained clocks} use the same nine biomarkers (log CRP) to predict chronological age: a ridge regression
+and gradient-boosted trees. The boosted clock stands for the non-linear clocks often reported with higher age
+accuracy. \emph{KDM} regresses each biomarker on age and combines them, weighted by their residual variance, with
+chronological age through the characteristic variance $s_{BA}^2$ \citep{klemera2006new,levine2013modeling}.
+\emph{HD} is the log Mahalanobis distance of a person's standardised biomarkers from a reference group
+\citep{cohen2013novel}; here the reference is training-set adults aged 20--30, without the additional exclusion of
+out-of-range clinical values used in BioAge.
+
+\paragraph{Design.}
+Each analysis splits people 70/30 at random, stratified by the outcome. Everything that is fitted---the clocks, the
+regression of each clock on age and the logistic models---uses the training part only, and all metrics are computed on
+the test part. Each clock's gap is residualised on age with a linear regression fitted on the training part, so that
+the gap cannot carry age back in. The models for 10-year death are logistic regressions on standardised inputs: age;
+age and sex; PhenoAge and sex (biological age replacing chronological age); age, sex and each clock's gap; and age, sex
+and the nine biomarkers fitted for death directly, as an upper reference. The headline split (seed 42) is reported in
+full, and the whole analysis is repeated over 20 further splits (seeds 1--20).
+
+\paragraph{Metrics.}
+We report AUC, Harrell's C-index, Brier score, expected calibration error and calibration slope, and the gain in AUC
+over age and sex. Each gain carries a bootstrap interval on the headline split and its spread over the 20 splits.
+Subgroups are sex, three age bands and NHANES race/ethnicity. For missingness we compare 10-year mortality and age
+between people with and without a complete panel, and estimate the odds ratio for death of an incomplete panel
+adjusted for age and sex.
+
+\paragraph{Survey design and fasting.}
+NHANES is a stratified multistage survey. Models are fitted unweighted, but we also evaluate with the combined
+examination weights and a design-based bootstrap that resamples primary sampling units within strata (89 strata,
+180 PSUs, 1,000 replicates) \citep{rao1988resampling}. Because glucose is among the inputs, we repeat the 20-split
+analysis among people who had fasted at least eight hours, the restriction used by Liu et al.
+
+\section{Results}
+
+\subsection{Phenotypic Age adds information about death}
+
+Table~\ref{tab:main} gives the headline split. PhenoAge with sex reached an AUC of 0.869 against 0.838 for age and
+sex, and its residual gap added the same amount on top of age and sex (+0.031, 95\% CI 0.024 to 0.037). The model
+fitted to death directly reached 0.874. All models were well calibrated (calibration slope 1.01--1.06, expected
+calibration error at most 0.015). Over 20 splits PhenoAge improved on age and sex in every split, by 0.028 on average
+(Table~\ref{tab:splits}, Figure~\ref{fig:gains}).
+
+\begin{table}[t]
+\centering\small
+\caption{Headline split (seed 42): test set of 7,260 people with a 10-year outcome (781 deaths); C-index on 7,928
+people (1,332 deaths).}
+\label{tab:main}
+\begin{tabular}{lcccccc}
+\toprule
+Model for 10-year death & AUC & AUC (weighted) & C-index & Brier & ECE & Slope \\
+\midrule
+age & 0.831 & 0.825 & 0.818 & 0.0799 & 0.0080 & 1.01 \\
+age + sex & 0.838 & 0.830 & 0.824 & 0.0787 & 0.0059 & 1.02 \\
+PhenoAge + sex & 0.869 & 0.863 & 0.847 & 0.0713 & 0.0113 & 1.05 \\
+age + sex + PhenoAge gap & 0.869 & 0.861 & 0.848 & 0.0712 & 0.0128 & 1.05 \\
+age + sex + ridge-clock gap & 0.859 & 0.849 & 0.841 & 0.0733 & 0.0133 & 1.04 \\
+age + sex + boosted-clock gap & 0.851 & 0.845 & 0.832 & 0.0761 & 0.0085 & 1.06 \\
+age + sex + nine biomarkers (fitted) & 0.874 & 0.867 & 0.852 & 0.0696 & 0.0144 & 1.04 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Gain in 10-year AUC over age + sex: mean over 20 splits [2.5th--97.5th percentile], number of splits with
+a gain, and the survey-weighted gain with a design-based 95\% interval on the headline split.}
+\label{tab:splits}
+\begin{tabular}{lccc}
+\toprule
+Added to age + sex & Gain, 20 splits & Splits with a gain & Survey-weighted gain \\
+\midrule
+PhenoAge (replacing age) & +0.028 [0.023, 0.035] & 20 & +0.033 [0.025, 0.040] \\
+PhenoAge gap & +0.028 [0.023, 0.034] & 20 & +0.032 [0.025, 0.038] \\
+Ridge-clock gap & +0.020 [0.013, 0.028] & 20 & +0.019 [0.012, 0.027] \\
+Boosted-clock gap & +0.010 [0.004, 0.016] & 20 & +0.015 [0.010, 0.020] \\
+Nine biomarkers fitted for death & +0.033 [0.028, 0.040] & 20 & +0.037 [0.030, 0.044] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\linewidth]{fig_gains.pdf}
+\caption{Gain in 10-year AUC over age and sex in each of 20 random splits. Black ticks are means; lines span the
+2.5th--97.5th percentiles. MAE is each clock's error at predicting chronological age on the headline split. The most
+age-accurate of the age-trained clocks carries the least information about death.}
+\label{fig:gains}
+\end{figure}
+
+The gain was present in every subgroup large enough to test (AUC for age and sex $\rightarrow$ with the PhenoAge
+gap): men 0.829 $\rightarrow$ 0.860, women 0.835 $\rightarrow$ 0.869; ages 20--39 0.675 $\rightarrow$ 0.738, 40--59
+0.647 $\rightarrow$ 0.748, 60--79 0.679 $\rightarrow$ 0.763; Mexican American 0.857 $\rightarrow$ 0.876,
+non-Hispanic Black 0.837 $\rightarrow$ 0.870, non-Hispanic White 0.829 $\rightarrow$ 0.864, other Hispanic 0.853
+$\rightarrow$ 0.869. The ``other'' group (268 people, 25 deaths) moved from 0.841 to 0.848. Observed and predicted
+10-year mortality agreed within 1.7 percentage points in every group.
+
+\subsection{Predicting age well is the wrong target}
+
+Table~\ref{tab:clocks} describes the clocks as age predictors. PhenoAge tracks age most closely (MAE 6.9 years,
+$r = 0.91$) because age is one of its inputs. Between the two age-trained clocks, the boosted clock predicts age
+better (MAE 11.0 against 12.7 years) yet adds less about death in every one of the 20 splits (+0.010 against
++0.020; Figure~\ref{fig:gains}). Fitting more flexibly to age captures more of the age-related variation in the
+biomarkers and leaves less of the variation that is related to survival but not to age.
+
+\begin{table}[t]
+\centering\small
+\caption{The clocks as age predictors on the headline test set.}
+\label{tab:clocks}
+\begin{tabular}{lcccc}
+\toprule
+Clock & MAE vs age (years) & Correlation with age & Mean gap (years) & Slope of gap on age \\
+\midrule
+PhenoAge & 6.94 & 0.909 & $-3.63$ & $+0.053$ \\
+Ridge age clock & 12.73 & 0.439 & $-0.14$ & $-0.821$ \\
+Boosted age clock & 11.00 & 0.601 & $-0.20$ & $-0.650$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Three constructions, one signal}
+
+Table~\ref{tab:three} compares PhenoAge with KDM and HD on the same 20 splits, restricted to people with a 10-year
+outcome (24,105 people, 2,644 deaths). All three improved on age and sex in every split, by 2.4 to 2.9 AUC points.
+KDM, which is built from the biomarkers' relation to age and never sees a death, came within 0.005 of PhenoAge. HD
+correlates with age at only $r = 0.23$ and still added as much. With design-based intervals on one split the three
+gains were +0.025 [0.019, 0.030], +0.022 [0.017, 0.028] and +0.022 [0.016, 0.028]. These are lower than in
+Table~\ref{tab:splits} for PhenoAge because the split and the sample filter differ; the intervals overlap.
+
+\begin{table}[t]
+\centering\small
+\caption{Three biological-age methods on the same 20 splits (people with a 10-year outcome; 24,105 people, 2,644
+deaths). Gains are means with the smallest and largest split.}
+\label{tab:three}
+\begin{tabular}{lcccc}
+\toprule
+Model & AUC & Gain over age + sex & C-index & Correlation with age \\
+\midrule
+age + sex & 0.833 & & 0.819 & \\
++ PhenoAge gap & 0.862 & +0.029 [0.023, 0.033] & 0.843 & 0.91 \\
++ KDM gap & 0.858 & +0.024 [0.019, 0.029] & 0.840 & 0.94 \\
++ HD (age-residualised) & 0.859 & +0.026 [0.022, 0.032] & 0.841 & 0.23 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Raw age gaps encode regression to the mean}
+
+The gaps of the age-trained clocks fall steeply with age (slopes $-0.82$ and $-0.65$; Table~\ref{tab:clocks}). This
+is regression to the mean, not biology: a clock with modest accuracy pulls its predictions towards the mean age, so it
+calls the old ``young'' and the young ``old''. A raw gap from such a clock is mostly a function of age and must be
+residualised before it is interpreted or used. PhenoAge's gap barely depends on age (slope $+0.05$) but is shifted
+by $-3.6$ years. The equation derived on NHANES III therefore does not transfer exactly in level to later cohorts,
+even though its ranking of people holds.
+
+\subsection{Missing blood tests are a risk factor}
+
+Eleven per cent of eligible adults lacked at least one biomarker. Their 10-year mortality was 18.0\% against 11.0\%
+for people with a complete panel, at the same mean age (47.0 against 47.1 years). Adjusted for age and sex, an
+incomplete panel carried an odds ratio of 2.19 for death within 10 years. Missingness is therefore informative. A
+complete-case analysis studies a healthier population than the one a clock would be applied to. A model that can
+see missingness may learn it as a shortcut.
+
+\subsection{Agreement with the published validation}
+
+Liu et al.\ reported a 10-year AUC of 0.879 for PhenoAge against 0.855 for chronological age, a gain of 0.024
+\citep{liu2018phenoage}. Here the values are 0.869 against 0.831 (a gain of 0.038 over age, 0.031 over age and sex).
+The direction and size agree; the setting differs in follow-up (to 2011 against 2019), sample (fasting at least eight
+hours, ages 20--84, $n = 11{,}432$, against any fasting time, ages 20--79, $n = 26{,}425$) and evaluation (whole sample
+against held-out data). Restricting to people who had fasted at least eight hours raised PhenoAge's AUC to 0.869
+[0.861, 0.877] over 20 splits, with a gain of +0.034 [0.025, 0.041] over age and sex in all 20 splits. The order of
+the clocks did not change (ridge-clock gap +0.023, boosted-clock gap +0.011).
+
+\section{Discussion}
+
+Three findings bear on how blood-based clocks are built and reported. First, PhenoAge carries real and stable
+information about death: three AUC points over age and sex, in every split, subgroup and analysis variant, close to a
+model fitted for death directly. Second, accuracy at predicting age is a misleading criterion. Among clocks trained on
+the same inputs, the more age-accurate one was the less informative, mirroring what Zhang et al.\ found for
+methylation clocks \citep{zhang2019improved}. KDM and HD, built without any mortality
+information and, for HD, barely related to age, carried about as much signal as PhenoAge. What predicts death is how
+far the blood profile departs from a healthy pattern, not how ``old'' it looks. Third, two artefacts can distort
+conclusions drawn from clock gaps: the age dependence of raw gaps, and informative missingness of the inputs.
+
+For practice this suggests evaluating any proposed clock by its added value over age and sex on held-out data. Gaps
+should be reported only after residualising them on age. The population with missing inputs should be described,
+because it is at higher risk. For trials that use a clock as an outcome, an improvement in the gap of an age-trained
+clock may partly reflect regression to the mean rather than slower ageing.
+
+\section{Limitations}
+
+This is an audit of blood-based clocks on one survey; epigenetic clocks are not studied. Models are fitted without
+survey weights, although weighted metrics and design-based intervals are reported and agree. Creatinine was not
+recalibrated across cycles. The public-use mortality files are perturbed for some variables to protect
+confidentiality, though not for vital status or follow-up time for most records. Ages 80 and over are excluded, so the
+results do not describe the oldest adults. HD uses a simpler reference group than the BioAge implementation. The
+analysis is observational and says nothing about whether changing a biomarker changes risk. Finally, a gain of about
+three AUC points is clinically modest; a clock is not a diagnostic tool for individuals.
+
+\section{Conclusion}
+
+On 26,425 NHANES adults with up to 20 years of follow-up, a blood-based biological age adds a stable three points of
+10-year mortality AUC beyond age and sex, whether it is built as PhenoAge, KDM or homeostatic dysregulation. Clocks
+trained to predict age add less, and the most age-accurate adds least. Biological-age clocks should be judged by
+what they add to age, with gaps adjusted for age and with the people missing from complete-case analyses in view.
+
+\section*{Data and code availability}
+
+All code, tests and result tables are at \url{https://github.com/MHKhan50/longevity-clock-audit}. The analysis
+downloads the NHANES files and the Linked Mortality Files from CDC/NCHS and records their SHA-256 hashes; no data are
+redistributed. Every number in this paper can be regenerated with the commands in the repository README.
+
+\section*{Competing interests}
+None.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
