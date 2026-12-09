@@ -82,7 +82,7 @@ complete blood count and C-reactive protein (CRP), linked to the NCHS public-use
 follow-up to 31 December 2019 \citep{nchs2022lmf}, which gives 9 to 20 years after the examination. We included
 adults aged 20--79 who were eligible for linkage; ages 80 and over were excluded because their top-coding differs
 across cycles. The nine biomarkers are albumin, creatinine, glucose, CRP, lymphocyte percentage, mean cell volume,
-red cell distribution width, alkaline phosphatase and white cell count. In 2001--2002 creatinine and alkaline
+red cell distribution width, alkaline phosphatase and white cell count (Appendix Table~\ref{tab:biomarkers}). In 2001--2002 creatinine and alkaline
 phosphatase have different variable names (\code{LBDSCR}, \code{LBDSAPSI}); without renaming them that cycle
 silently drops out of a complete-case analysis.
 
@@ -91,6 +91,17 @@ within 10 years. People alive with less than 10 years of follow-up are left out 
 C-index \citep{harrell1982evaluating} uses everyone with their full follow-up.
 
 \section{Methods}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_design.pdf}
+\caption{Study design. Every fitted step (clocks, age residualisation, mortality models) uses the training part of a
+split only; every metric is computed on the held-out 30\%. The headline split is repeated over 20 further seeds, and
+the survey, fasting and missing-panel analyses are run on the same pipeline.}
+\label{fig:design}
+\end{figure}
+
+Figure~\ref{fig:design} summarises the design.
 
 \paragraph{Clocks.}
 \emph{Phenotypic Age} uses the published equation with units converted to those of the original (albumin g/L,
@@ -111,7 +122,7 @@ the test part. Each clock's gap is residualised on age with a linear regression 
 the gap cannot carry age back in. The models for 10-year death are logistic regressions on standardised inputs: age;
 age and sex; PhenoAge and sex (biological age replacing chronological age); age, sex and each clock's gap; and age, sex
 and the nine biomarkers fitted for death directly, as an upper reference. The headline split (seed 42) is reported in
-full, and the whole analysis is repeated over 20 further splits (seeds 1--20).
+full, and the whole analysis is repeated over 20 further splits (seeds 1--20); every model's results over these splits are in Appendix Table~\ref{tab:allsplits}.
 
 \paragraph{Metrics.}
 We report AUC, Harrell's C-index, Brier score, expected calibration error and calibration slope, and the gain in AUC
@@ -345,5 +356,62 @@ None.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
+
+\clearpage
+\appendix
+\renewcommand{\thetable}{A\arabic{table}}
+\setcounter{table}{0}
+\section*{Appendix}
+\addcontentsline{toc}{section}{Appendix}
+
+\subsection*{A. Biomarkers and unit conversions}
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{The nine biomarkers. NHANES 2001--2002 names creatinine and alkaline phosphatase \code{LBDSCR} and
+\code{LBDSAPSI}; they are renamed to the names below before the cycles are pooled. The conversion factor maps the
+NHANES unit to the unit of the Phenotypic Age equation.}
+\label{tab:biomarkers}
+\begin{tabular}{llllr}
+\toprule
+Biomarker & NHANES variable & NHANES unit & Conversion & PhenoAge weight \\
+\midrule
+Albumin & \code{LBXSAL} & g/dL & $\times 10$ (g/L) & $-0.0336$ \\
+Creatinine & \code{LBXSCR} & mg/dL & $\times 88.4$ ($\mu$mol/L) & $0.0095$ \\
+Glucose & \code{LBXSGL} & mg/dL & $\times 0.0555$ (mmol/L) & $0.1953$ \\
+C-reactive protein & \code{LBXCRP} & mg/dL & natural log & $0.0954$ \\
+Lymphocyte percentage & \code{LBXLYPCT} & \% & none & $-0.0120$ \\
+Mean cell volume & \code{LBXMCVSI} & fL & none & $0.0268$ \\
+Red cell distribution width & \code{LBXRDW} & \% & none & $0.3306$ \\
+Alkaline phosphatase & \code{LBXSAPSI} & U/L & none & $0.00188$ \\
+White cell count & \code{LBXWBCSI} & $10^3$ cells/$\mu$L & none & $0.0554$ \\
+Chronological age & \code{RIDAGEYR} & years & none & $0.0804$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{B. All models over 20 splits}
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Ten-year mortality AUC and Harrell's C-index for every model, mean over the 20 repeated splits (seeds 1--20)
+with the 2.5th and 97.5th percentiles across splits. The gap models add the age-residualised clock gap to age and sex.}
+\label{tab:allsplits}
+\begin{tabular}{lcc}
+\toprule
+Model & AUC & C-index \\
+\midrule
+Age & 0.830 [0.818, 0.840] & 0.818 [0.807, 0.827] \\
+Age + sex & 0.835 [0.824, 0.845] & 0.822 [0.811, 0.831] \\
+PhenoAge + sex & 0.864 [0.852, 0.875] & 0.845 [0.836, 0.856] \\
+Age + sex + PhenoAge gap & 0.863 [0.852, 0.874] & 0.846 [0.835, 0.856] \\
+Age + sex + ridge-clock gap & 0.855 [0.848, 0.868] & 0.839 [0.831, 0.849] \\
+Age + sex + boosted-clock gap & 0.845 [0.836, 0.857] & 0.829 [0.820, 0.840] \\
+Age + sex + nine biomarkers & 0.868 [0.858, 0.880] & 0.849 [0.840, 0.859] \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \end{document}
