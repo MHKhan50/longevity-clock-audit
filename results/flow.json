@@ -1,0 +1,12 @@
+{
+ "participants": 62160,
+ "under_20": 29696,
+ "aged_80_plus": 2739,
+ "aged_20_79": 29725,
+ "aged_20_79_not_eligible_for_linkage": 46,
+ "eligible_20_79": 29679,
+ "complete_panel": 26425,
+ "incomplete_panel": 3254,
+ "complete_with_10y_outcome": 24105,
+ "deaths_10y_complete": 2644
+}
