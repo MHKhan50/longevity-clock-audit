@@ -13,26 +13,27 @@ F = json.load(open("results/fasting_8h/summary.json"))
 C = json.load(open("results/clock_comparison/clock_comparison.json"))
 S = json.load(open("results/clock_comparison/survey_clock_gains.json"))
 
-# Fig 2: age accuracy against information about death (seven age-trained clocks on the same 20 stratified splits)
-import pandas as pd
+# Fig 2: ranked gains of the seven age clocks and PhenoAge on the same 20 stratified splits, MAE in the labels
 RV = json.load(open("results/revision/revision.json"))
-fig, ax = plt.subplots(figsize=(4.6, 3.2))
 names = {"ridge": "Ridge", "elastic_net": "Elastic net", "random_forest": "Random forest", "mlp": "Neural network",
-         "boosted_depth2": "Boosted, depth 2", "boosted_default": "Boosted", "boosted_deep": "Boosted, 63 leaves"}
-for k, n in names.items():
-    r = RV["age_clocks"][k]; col = G if k in ("ridge", "elastic_net") else Y
-    ax.errorbar(r["mae"], r["auc_gain"], yerr=[[r["auc_gain"] - r["auc_gain_lo"]], [r["auc_gain_hi"] - r["auc_gain"]]],
-                fmt="o", color=col, ms=5, capsize=2, lw=1)
-ax.annotate("linear (2)", (12.77, 0.0213), xytext=(-10, 14), textcoords="offset points", fontsize=8, ha="right", color=G)
-ax.annotate("non-linear (5)", (11.1, 0.0108), xytext=(-14, -4), textcoords="offset points", fontsize=8, ha="right", color="#8a6d00")
+         "boosted_depth2": "Boosted trees, depth 2", "boosted_default": "Boosted trees", "boosted_deep": "Boosted trees, 63 leaves"}
+rows = [(f"{n} (MAE {RV['age_clocks'][k]['mae']:.1f} y)", RV["age_clocks"][k]["auc_gain"], RV["age_clocks"][k]["auc_gain_lo"],
+         RV["age_clocks"][k]["auc_gain_hi"], G if k in ("ridge", "elastic_net") else Y) for k, n in names.items()]
+rows.sort(key=lambda r: r[1])
 pa = C["phenoage"]
-ax.errorbar(A["clocks"]["phenoage"]["mae_vs_age"], pa["auc_gain_mean"],
-            yerr=[[pa["auc_gain_mean"] - pa["auc_gain_min"]], [pa["auc_gain_max"] - pa["auc_gain_mean"]]], fmt="s", color=B, ms=6, capsize=2)
-ax.annotate("PhenoAge (age is an input)", (A["clocks"]["phenoage"]["mae_vs_age"], pa["auc_gain_mean"]), xytext=(8, 4),
-            textcoords="offset points", fontsize=8, color=B)
-ax.set_xlabel("Error at predicting chronological age (MAE, years)")
-ax.set_ylabel("Gain in 10-year AUC over age + sex")
-ax.set_ylim(0, 0.04); ax.set_xlim(5, 14)
+rows.append((f"PhenoAge (MAE {A['clocks']['phenoage']['mae_vs_age']:.1f} y; age is an input)", pa["auc_gain_mean"],
+             pa["auc_gain_min"], pa["auc_gain_max"], B))
+fig, ax = plt.subplots(figsize=(6.0, 3.2))
+for i, (lab, m, lo, hi, col) in enumerate(rows):
+    ax.plot([lo, hi], [i, i], color=col, lw=2.2, solid_capstyle="round")
+    ax.plot(m, i, "o", color=col, ms=6, mec="white", mew=0.8)
+ax.axhline(len(rows) - 1.5, color="#bbb", lw=0.8, ls=":")
+ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[0] for r in rows])
+ax.set_xlabel("Gain in 10-year AUC over age + sex")
+ax.set_xlim(0, 0.036); ax.grid(axis="x", color="#e5e5e5")
+from matplotlib.lines import Line2D
+ax.legend(handles=[Line2D([], [], color=G, lw=2.2, label="linear age clock"), Line2D([], [], color=Y, lw=2.2, label="non-linear age clock")],
+          frameon=False, loc="lower right", fontsize=8)
 fig.tight_layout(); fig.savefig("paper/fig_accuracy_vs_signal.pdf")
 
 # Fig 3: three constructions, repeated splits and survey design
@@ -81,7 +82,7 @@ a2.bar([0, 1], [100 * m["10y_mortality_complete"], 100 * m["10y_mortality_incomp
 for x, v in ((0, m["10y_mortality_complete"]), (1, m["10y_mortality_incomplete"])):
     a2.text(x, 100 * v + 0.4, f"{100 * v:.1f}%", ha="center", fontsize=8)
 a2.set_xticks([0, 1]); a2.set_xticklabels(["complete panel", "incomplete panel"]); a2.set_ylabel("10-year mortality (%)")
-a2.set_title(f"Same mean age; adjusted OR {m['incomplete_odds_ratio_adjusted']:.2f}", fontsize=8.5); a2.set_ylim(0, 21)
+_o = RV['odds_ratio_incomplete']; a2.set_title(f"Same mean age; adjusted OR {_o['odds_ratio']:.2f} ({_o['lo']:.2f}-{_o['hi']:.2f})", fontsize=8.5); a2.set_ylim(0, 21)
 fig.tight_layout(); fig.savefig("paper/fig_gap_and_missing.pdf")
 
 # Fig 6: all participants against fasting at least eight hours

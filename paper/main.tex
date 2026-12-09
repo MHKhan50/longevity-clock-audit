@@ -14,6 +14,7 @@
 \usepackage[hidelinks]{hyperref}
 \hypersetup{pdftitle={Accurate Age, Weaker Signal: An Audit of Blood-Based Biological-Age Clocks against Ten-Year Mortality in NHANES 1999-2010},pdfauthor={Muzammal Hussain}}
 \usepackage{caption}
+\usepackage{float}
 \captionsetup{font=small,labelfont=bf}
 
 \newcommand{\code}[1]{\texttt{#1}}
@@ -32,23 +33,20 @@
 \begin{abstract}
 \noindent
 Biological-age clocks built from routine blood tests are often judged by how well they predict chronological age.
-We asked a different question: does a clock add information about death beyond age and sex, and is it free of
-three common artefacts---an age gap that depends on age, informative missingness, and uneven subgroup performance?
-We used 26,425 adults aged 20--79 from NHANES 1999--2010 with all nine biomarkers, linked to death records to 2019
-(5,270 deaths), and evaluated every model on held-out data over 20 random 70/30 splits. Phenotypic Age (PhenoAge)
-raised the 10-year mortality AUC over age and sex by 0.028 (range over splits 0.023 to 0.035), better in all 20
-splits, and came within 0.005 of a model fitted to death directly. Seven clocks trained to predict age from the same
-biomarkers added less. The five non-linear ones (random forest, neural network, boosted trees) predicted age more
-accurately than the two linear ones (error 11.0--11.2 against 12.8 years) but added about half as much (+0.010 to
-+0.011 against +0.021), and both linear clocks beat all five in every split: among age-trained clocks, accuracy at
-predicting age was no guide to information about death. The Klemera--Doubal method (+0.024) and homeostatic dysregulation (+0.026), which correlates with age at only
-$r = 0.23$, gave similar gains, so the signal lies in deviation from a healthy blood profile rather than in
-``age-likeness''. Results held with survey weights and design-based intervals, among people who had fasted at least
-eight hours, in both sexes, all age bands and all ethnic groups large enough to test. Two cautions follow. The gaps
-of age-trained clocks fall steeply with age (slopes $-0.82$ and $-0.65$), so raw gaps mislead unless adjusted. And
-people with an incomplete blood panel had twice the odds of death at the same age (odds ratio 2.20, 95\% CI 1.90--2.54), so
-complete-case clocks describe a healthier population than the one they are applied to. Code is public; the data
-are public-use CDC/NCHS files and are not redistributed.
+We asked instead whether a clock adds information about death beyond age and sex, and whether it is free of three
+common artefacts: an age gap that depends on age, informative missingness and uneven subgroup performance. We used
+26,425 adults aged 20--79 from NHANES 1999--2010 with nine biomarkers, linked to death records to 2019 (5,270
+deaths), and evaluated every model on held-out data over 20 random 70/30 splits. Phenotypic Age (PhenoAge) raised
+the 10-year mortality AUC over age and sex by 0.028 (range over splits 0.023 to 0.035), in all 20 splits, and came
+within 0.005 of a model fitted to death directly. Seven clocks trained to predict age from the same biomarkers added
+less. The five non-linear ones predicted age more accurately than the two linear ones (error 11.0--11.2 against
+12.8 years) but added about half as much (+0.010 to +0.011 against +0.021), and both linear clocks beat all five in
+every split: accuracy at predicting age was no guide to information about death. The Klemera--Doubal method and
+homeostatic dysregulation, which barely correlates with age, gave similar gains to PhenoAge (+0.024 and +0.026).
+Results held with survey weights, among fasting participants and in every subgroup large enough to test. Two
+cautions follow: raw gaps of the ridge and boosted age clocks fall steeply with age (slopes $-0.82$ and $-0.65$),
+and an incomplete blood panel doubled the odds of death at the same age (odds ratio 2.20, 95\% CI 1.90--2.54), so
+complete-case clocks describe a healthier population than the one they are applied to.
 \end{abstract}
 
 \section{Introduction}
@@ -226,8 +224,12 @@ flexibly to age captures more of the age-related variation in the biomarkers and
 is related to survival but not to age. Figure~\ref{fig:accuracy} sets the two criteria against each other.
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.55\linewidth]{fig_accuracy_vs_signal.pdf}
-\caption{Error at predicting age (x) against added information about death (y; mean and 2.5th--97.5th percentile over the same 20 stratified splits). Green: linear age clocks (ridge, elastic net); yellow: non-linear age clocks (random forest, neural network, three boosted-tree settings). PhenoAge (blue, range over splits) is shown for reference; it is accurate because age is one of its inputs.}
+\includegraphics[width=0.85\linewidth]{fig_accuracy_vs_signal.pdf}
+\caption{Gain in 10-year AUC over age and sex for seven clocks trained to predict age, ranked, with each clock's
+error at predicting age (MAE) in its label. Dots are means and bars the 2.5th--97.5th percentiles over the same 20
+stratified splits. The two linear clocks (green) are the least age-accurate and add the most; the five non-linear
+clocks (yellow) are more accurate and add about half as much. PhenoAge (blue, range over splits) is shown for
+reference; it is accurate because age is one of its inputs.}
 \label{fig:accuracy}
 \end{figure}
 
@@ -368,7 +370,6 @@ None.
 \bibliographystyle{plainnat}
 \bibliography{references}
 
-\clearpage
 \appendix
 \renewcommand{\thetable}{A\arabic{table}}
 \setcounter{table}{0}
@@ -377,7 +378,7 @@ None.
 
 \subsection*{A. Biomarkers and unit conversions}
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \footnotesize
 \caption{The nine biomarkers. NHANES 2001--2002 names creatinine and alkaline phosphatase \code{LBDSCR} and
@@ -404,7 +405,7 @@ Chronological age & \code{RIDAGEYR} & years & none & $0.0804$ \\
 
 \subsection*{B. All models over 20 splits}
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \footnotesize
 \caption{Ten-year mortality AUC and Harrell's C-index for every model, mean over the 20 repeated splits (seeds 1--20)
@@ -428,7 +429,7 @@ Age + sex + nine biomarkers & 0.868 [0.858, 0.880] & 0.849 [0.840, 0.859] \\
 
 \subsection*{C. Seven age-trained clocks}
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \footnotesize
 \caption{Seven clocks trained to predict chronological age from the nine biomarkers, on the same 20 stratified
@@ -453,7 +454,7 @@ Elastic net & 12.77 & 0.42 & +0.021 [0.017, 0.026] \\
 
 \subsection*{D. Subgroup intervals}
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \footnotesize
 \caption{Gain in 10-year AUC from adding the PhenoAge gap to age and sex within each subgroup of the headline test

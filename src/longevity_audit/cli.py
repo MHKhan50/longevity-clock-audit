@@ -38,6 +38,8 @@ def main(argv=None):
     rv.add_argument("--input", default="data/processed/nhanes_1999_2010_mort.csv")
     rv.add_argument("--out", default="results/revision"); rv.add_argument("--seeds", type=int, default=20)
     rv.add_argument("--n-boot", type=int, default=1000)
+    fl = sub.add_parser("flow", help="participant counts for the flow diagram")
+    fl.add_argument("--input", default="data/processed/nhanes_1999_2010_mort.csv"); fl.add_argument("--out", default="results/flow.json")
     args = p.parse_args(argv)
     if args.command == "download":
         download(args.raw)
@@ -56,6 +58,17 @@ def main(argv=None):
     elif args.command == "clocks":
         from .more_clocks import compare
         compare(pd.read_csv(args.input), args.out, args.seeds)
+    elif args.command == "flow":
+        df = pd.read_csv(args.input); a = df.RIDAGEYR
+        adult = df[(a >= 20) & (a < 80)]
+        from .audit import prepare
+        d = prepare(df)["all"]
+        c = {"participants": int(len(df)), "under_20": int((a < 20).sum()), "aged_80_plus": int((a >= 80).sum()),
+             "aged_20_79": int(len(adult)), "aged_20_79_not_eligible_for_linkage": int((adult.ELIGSTAT != 1).sum()),
+             "eligible_20_79": int(len(d)), "complete_panel": int(d.complete.sum()), "incomplete_panel": int((~d.complete).sum()),
+             "complete_with_10y_outcome": int((d.complete & d.dead10.notna()).sum()),
+             "deaths_10y_complete": int(d.loc[d.complete, "dead10"].sum())}
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True); Path(args.out).write_text(json.dumps(c, indent=1)); print(json.dumps(c, indent=1))
     elif args.command == "revision":
         from .revision import revision
         revision(pd.read_csv(args.input), args.out, args.seeds, args.n_boot)
