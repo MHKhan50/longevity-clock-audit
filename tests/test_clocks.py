@@ -70,3 +70,20 @@ def test_survey_bootstrap_runs():
     t["pred_age_sex"] = r.random(n); t["pred_x"] = t.dead10 * 0.5 + r.random(n) * 0.5
     res = survey_bootstrap(t, ["x"], n_boot=50)["x"]
     assert res["lo"] < res["gain_weighted"] < res["hi"] and res["n_strata"] == 3 and res["gain_weighted"] > 0
+
+
+def test_revision_runs_on_a_synthetic_cohort(tmp_path):
+    from longevity_audit.revision import revision
+    r = np.random.default_rng(1); n = 2500
+    age = r.uniform(20, 80, n); rdw = r.normal(13, 1, n) + 0.02 * (age - 50)
+    hazard = np.exp(-9 + 0.08 * age + 0.6 * (rdw - 13))
+    t = np.minimum(r.exponential(1 / hazard) * 12, 200)
+    df = pd.DataFrame({**{k: np.full(n, v) * r.normal(1, 0.05, n) for k, v in BASE.items()},
+                       "LBXRDW": rdw, "RIDAGEYR": age.round(), "RIAGENDR": r.integers(1, 3, n), "RIDRETH1": r.integers(1, 6, n),
+                       "ELIGSTAT": 1, "MORTSTAT": (t < 200).astype(int), "PERMTH_EXM": np.ceil(t), "WTMEC_COMB": 1.0})
+    df.loc[r.random(n) < 0.1, "LBXSAL"] = np.nan
+    res = revision(df, str(tmp_path), seeds=2, n_boot=20)
+    assert len(res["age_clocks"]) == 7
+    o = res["odds_ratio_incomplete"]
+    assert o["lo"] <= o["odds_ratio"] <= o["hi"]
+    assert (tmp_path / "revision.md").exists()

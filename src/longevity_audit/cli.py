@@ -34,6 +34,10 @@ def main(argv=None):
     ks = sub.add_parser("survey-clocks", help="design-based intervals for the PhenoAge, KDM and HD gains")
     ks.add_argument("--input", default="data/processed/nhanes_1999_2010_mort.csv")
     ks.add_argument("--out", default="results/clock_comparison"); ks.add_argument("--n-boot", type=int, default=1000)
+    rv = sub.add_parser("revision", help="age-clock sweep, odds-ratio interval and subgroup intervals")
+    rv.add_argument("--input", default="data/processed/nhanes_1999_2010_mort.csv")
+    rv.add_argument("--out", default="results/revision"); rv.add_argument("--seeds", type=int, default=20)
+    rv.add_argument("--n-boot", type=int, default=1000)
     args = p.parse_args(argv)
     if args.command == "download":
         download(args.raw)
@@ -52,6 +56,9 @@ def main(argv=None):
     elif args.command == "clocks":
         from .more_clocks import compare
         compare(pd.read_csv(args.input), args.out, args.seeds)
+    elif args.command == "revision":
+        from .revision import revision
+        revision(pd.read_csv(args.input), args.out, args.seeds, args.n_boot)
     elif args.command == "repeat":
         repeat(pd.read_csv(args.input), args.out, args.seeds)
     else:
