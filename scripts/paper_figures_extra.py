@@ -13,15 +13,23 @@ F = json.load(open("results/fasting_8h/summary.json"))
 C = json.load(open("results/clock_comparison/clock_comparison.json"))
 S = json.load(open("results/clock_comparison/survey_clock_gains.json"))
 
-# Fig 2: age accuracy against information about death
-fig, ax = plt.subplots(figsize=(4.2, 3.0))
-pts = [("PhenoAge", "phenoage", "age_sex_pagap", B), ("Ridge age clock", "ridgeage", "age_sex_rgap", G),
-       ("Boosted age clock", "boostage", "age_sex_bgap", Y)]
-for name, ck, mk, col in pts:
-    x = A["clocks"][ck]["mae_vs_age"]; g = RS[mk]
-    ax.errorbar(x, g["gain_mean"], yerr=[[g["gain_mean"] - g["gain_lo"]], [g["gain_hi"] - g["gain_mean"]]],
-                fmt="o", color=col, ms=7, capsize=3)
-    ax.annotate(name, (x, g["gain_mean"]), xytext=(6, 6), textcoords="offset points", fontsize=8)
+# Fig 2: age accuracy against information about death (seven age-trained clocks on the same 20 stratified splits)
+import pandas as pd
+RV = json.load(open("results/revision/revision.json"))
+fig, ax = plt.subplots(figsize=(4.6, 3.2))
+names = {"ridge": "Ridge", "elastic_net": "Elastic net", "random_forest": "Random forest", "mlp": "Neural network",
+         "boosted_depth2": "Boosted, depth 2", "boosted_default": "Boosted", "boosted_deep": "Boosted, 63 leaves"}
+for k, n in names.items():
+    r = RV["age_clocks"][k]; col = G if k in ("ridge", "elastic_net") else Y
+    ax.errorbar(r["mae"], r["auc_gain"], yerr=[[r["auc_gain"] - r["auc_gain_lo"]], [r["auc_gain_hi"] - r["auc_gain"]]],
+                fmt="o", color=col, ms=5, capsize=2, lw=1)
+ax.annotate("linear (2)", (12.77, 0.0213), xytext=(-10, 14), textcoords="offset points", fontsize=8, ha="right", color=G)
+ax.annotate("non-linear (5)", (11.1, 0.0108), xytext=(-14, -4), textcoords="offset points", fontsize=8, ha="right", color="#8a6d00")
+pa = C["phenoage"]
+ax.errorbar(A["clocks"]["phenoage"]["mae_vs_age"], pa["auc_gain_mean"],
+            yerr=[[pa["auc_gain_mean"] - pa["auc_gain_min"]], [pa["auc_gain_max"] - pa["auc_gain_mean"]]], fmt="s", color=B, ms=6, capsize=2)
+ax.annotate("PhenoAge (age is an input)", (A["clocks"]["phenoage"]["mae_vs_age"], pa["auc_gain_mean"]), xytext=(8, 4),
+            textcoords="offset points", fontsize=8, color=B)
 ax.set_xlabel("Error at predicting chronological age (MAE, years)")
 ax.set_ylabel("Gain in 10-year AUC over age + sex")
 ax.set_ylim(0, 0.04); ax.set_xlim(5, 14)

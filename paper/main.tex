@@ -37,15 +37,16 @@ three common artefacts---an age gap that depends on age, informative missingness
 We used 26,425 adults aged 20--79 from NHANES 1999--2010 with all nine biomarkers, linked to death records to 2019
 (5,270 deaths), and evaluated every model on held-out data over 20 random 70/30 splits. Phenotypic Age (PhenoAge)
 raised the 10-year mortality AUC over age and sex by 0.028 (range over splits 0.023 to 0.035), better in all 20
-splits, and came within 0.005 of a model fitted to death directly. Two clocks trained to predict age from the same
-biomarkers added less, and the more age-accurate of them (gradient-boosted trees, error 11.0 years) added the least
-(+0.010), below a linear clock (error 12.7 years, +0.020): ranking clocks by age accuracy ranks them in the wrong
-order. The Klemera--Doubal method (+0.024) and homeostatic dysregulation (+0.026), which correlates with age at only
+splits, and came within 0.005 of a model fitted to death directly. Seven clocks trained to predict age from the same
+biomarkers added less. The five non-linear ones (random forest, neural network, boosted trees) predicted age more
+accurately than the two linear ones (error 11.0--11.2 against 12.8 years) but added about half as much (+0.010 to
++0.011 against +0.021), and both linear clocks beat all five in every split: among age-trained clocks, accuracy at
+predicting age was no guide to information about death. The Klemera--Doubal method (+0.024) and homeostatic dysregulation (+0.026), which correlates with age at only
 $r = 0.23$, gave similar gains, so the signal lies in deviation from a healthy blood profile rather than in
 ``age-likeness''. Results held with survey weights and design-based intervals, among people who had fasted at least
 eight hours, in both sexes, all age bands and all ethnic groups large enough to test. Two cautions follow. The gaps
 of age-trained clocks fall steeply with age (slopes $-0.82$ and $-0.65$), so raw gaps mislead unless adjusted. And
-people with an incomplete blood panel had twice the odds of death at the same age (odds ratio 2.19), so
+people with an incomplete blood panel had twice the odds of death at the same age (odds ratio 2.20, 95\% CI 1.90--2.54), so
 complete-case clocks describe a healthier population than the one they are applied to. Code is public; the data
 are public-use CDC/NCHS files and are not redistributed.
 \end{abstract}
@@ -109,14 +110,15 @@ creatinine $\mu$mol/L, glucose mmol/L, CRP mg/dL) and the final constant 0.09165
 \citep{liu2019correction}. It was derived on NHANES III, so the cohorts used here are independent of its derivation.
 Two \emph{age-trained clocks} use the same nine biomarkers (log CRP) to predict chronological age: a ridge regression
 and gradient-boosted trees. The boosted clock stands for the non-linear clocks often reported with higher age
-accuracy. \emph{KDM} regresses each biomarker on age and combines them, weighted by their residual variance, with
+accuracy. A further analysis adds five age clocks on the same inputs (elastic net, random forest, a two-layer neural
+network, and boosted trees of depth 2 and with 63 leaves), so that seven are compared. \emph{KDM} regresses each biomarker on age and combines them, weighted by their residual variance, with
 chronological age through the characteristic variance $s_{BA}^2$ \citep{klemera2006new,levine2013modeling}.
 \emph{HD} is the log Mahalanobis distance of a person's standardised biomarkers from a reference group
 \citep{cohen2013novel}; here the reference is training-set adults aged 20--30, without the additional exclusion of
 out-of-range clinical values used in BioAge.
 
 \paragraph{Design.}
-Each analysis splits people 70/30 at random, stratified by the outcome. Everything that is fitted---the clocks, the
+Each analysis splits people 70/30 at random; the comparisons of clock constructions and of the seven age clocks stratify the split by the 10-year outcome and use the people who have one. Everything that is fitted---the clocks, the
 regression of each clock on age and the logistic models---uses the training part only, and all metrics are computed on
 the test part. Each clock's gap is residualised on age with a linear regression fitted on the training part, so that
 the gap cannot carry age back in. The models for 10-year death are logistic regressions on standardised inputs: age;
@@ -189,8 +191,8 @@ Nine biomarkers fitted for death & +0.033 [0.028, 0.040] & 20 & +0.037 [0.030, 0
 \centering
 \includegraphics[width=0.82\linewidth]{fig_gains.pdf}
 \caption{Gain in 10-year AUC over age and sex in each of 20 random splits. Black ticks are means; lines span the
-2.5th--97.5th percentiles. MAE is each clock's error at predicting chronological age on the headline split. The most
-age-accurate of the age-trained clocks carries the least information about death.}
+2.5th--97.5th percentiles. MAE is each clock's error at predicting chronological age on the headline split. The more
+age-accurate of the two age-trained clocks carries less information about death.}
 \label{fig:gains}
 \end{figure}
 
@@ -199,7 +201,9 @@ gap): men 0.829 $\rightarrow$ 0.860, women 0.835 $\rightarrow$ 0.869; ages 20--3
 0.647 $\rightarrow$ 0.748, 60--79 0.679 $\rightarrow$ 0.763; Mexican American 0.857 $\rightarrow$ 0.876,
 non-Hispanic Black 0.837 $\rightarrow$ 0.870, non-Hispanic White 0.829 $\rightarrow$ 0.864, other Hispanic 0.853
 $\rightarrow$ 0.869. The ``other'' group (268 people, 25 deaths) moved from 0.841 to 0.848. Observed and predicted
-10-year mortality agreed within 1.7 percentage points in every group. Figure~\ref{fig:subgroups} shows every subgroup.
+10-year mortality agreed within 1.7 percentage points in every group. Bootstrap intervals for the gain excluded
+zero in both sexes and all three age bands (Appendix Table~\ref{tab:subci}); the youngest band, with only 34 deaths,
+has a wide interval (+0.063, 0.004 to 0.121). Figure~\ref{fig:subgroups} shows every subgroup.
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.8\linewidth]{fig_subgroups.pdf}
@@ -208,17 +212,23 @@ $\rightarrow$ 0.869. The ``other'' group (268 people, 25 deaths) moved from 0.84
 \end{figure}
 
 
-\subsection{Predicting age well is the wrong target}
+\subsection{Age accuracy is no guide to information about death}
 
 Table~\ref{tab:clocks} describes the clocks as age predictors. PhenoAge tracks age most closely (MAE 6.9 years,
 $r = 0.91$) because age is one of its inputs. Between the two age-trained clocks, the boosted clock predicts age
 better (MAE 11.0 against 12.7 years) yet adds less about death in every one of the 20 splits (+0.010 against
-+0.020; Figure~\ref{fig:gains}). Fitting more flexibly to age captures more of the age-related variation in the
-biomarkers and leaves less of the variation that is related to survival but not to age. Figure~\ref{fig:accuracy} sets the two criteria against each other.
++0.020; Figure~\ref{fig:gains}). To test whether this holds beyond two clocks, we fitted seven age clocks on the same 20 stratified splits
+(Appendix Table~\ref{tab:sevenclocks}). They form two groups. The five non-linear clocks predict age to within
+11.0--11.2 years and add +0.010 to +0.011; the two linear clocks are less accurate (12.8 years) and add twice as much
+(+0.021). Both linear clocks added more than all five non-linear clocks in every one of the 20 splits (mean
+difference 0.0105, range 0.007 to 0.015). Within each group, the small differences in accuracy show no relation with
+the gain, so the evidence is for a contrast between flexible and linear fits rather than a smooth trend. Fitting more
+flexibly to age captures more of the age-related variation in the biomarkers and leaves less of the variation that
+is related to survival but not to age. Figure~\ref{fig:accuracy} sets the two criteria against each other.
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.55\linewidth]{fig_accuracy_vs_signal.pdf}
-\caption{Error at predicting age (x) against added information about death (y; mean and 2.5th--97.5th percentile over 20 splits). Among the two clocks trained on age, the more accurate one carries less information about death.}
+\caption{Error at predicting age (x) against added information about death (y; mean and 2.5th--97.5th percentile over the same 20 stratified splits). Green: linear age clocks (ridge, elastic net); yellow: non-linear age clocks (random forest, neural network, three boosted-tree settings). PhenoAge (blue, range over splits) is shown for reference; it is accurate because age is one of its inputs.}
 \label{fig:accuracy}
 \end{figure}
 
@@ -284,7 +294,8 @@ even though its ranking of people holds.
 
 Eleven per cent of eligible adults lacked at least one biomarker. Their 10-year mortality was 18.0\% against 11.0\%
 for people with a complete panel, at the same mean age (47.0 against 47.1 years). Adjusted for age and sex, an
-incomplete panel carried an odds ratio of 2.19 for death within 10 years. Missingness is therefore informative. A
+incomplete panel carried an odds ratio of 2.20 for death within 10 years (95\% bootstrap interval 1.90--2.54;
+25,895 adults with a 10-year outcome, 1,790 with an incomplete panel). Missingness is therefore informative. A
 complete-case analysis studies a healthier population than the one a clock would be applied to. A model that can
 see missingness may learn it as a shortcut. Figure~\ref{fig:gapmiss} illustrates both artefacts.
 \begin{figure}[t]
@@ -316,8 +327,9 @@ the clocks did not change (ridge-clock gap +0.023, boosted-clock gap +0.011). Fi
 
 Three findings bear on how blood-based clocks are built and reported. First, PhenoAge carries real and stable
 information about death: three AUC points over age and sex, in every split, subgroup and analysis variant, close to a
-model fitted for death directly. Second, accuracy at predicting age is a misleading criterion. Among clocks trained on
-the same inputs, the more age-accurate one was the less informative, mirroring what Zhang et al.\ found for
+model fitted for death directly. Second, accuracy at predicting age is a misleading criterion. Among seven clocks trained
+on the same inputs, the five more age-accurate non-linear ones were about half as informative as the two linear
+ones, mirroring what Zhang et al.\ found for
 methylation clocks \citep{zhang2019improved}. KDM and HD, built without any mortality
 information and, for HD, barely related to age, carried about as much signal as PhenoAge. What predicts death is how
 far the blood profile departs from a healthy pattern, not how ``old'' it looks. Third, two artefacts can distort
@@ -342,7 +354,7 @@ three AUC points is clinically modest; a clock is not a diagnostic tool for indi
 
 On 26,425 NHANES adults with up to 20 years of follow-up, a blood-based biological age adds a stable three points of
 10-year mortality AUC beyond age and sex, whether it is built as PhenoAge, KDM or homeostatic dysregulation. Clocks
-trained to predict age add less, and the most age-accurate adds least. Biological-age clocks should be judged by
+trained to predict age add less, and the more flexible, more age-accurate ones add least. Biological-age clocks should be judged by
 what they add to age, with gaps adjusted for age and with the people missing from complete-case analyses in view.
 
 \section*{Data and code availability}
@@ -410,6 +422,53 @@ Age + sex + PhenoAge gap & 0.863 [0.852, 0.874] & 0.846 [0.835, 0.856] \\
 Age + sex + ridge-clock gap & 0.855 [0.848, 0.868] & 0.839 [0.831, 0.849] \\
 Age + sex + boosted-clock gap & 0.845 [0.836, 0.857] & 0.829 [0.820, 0.840] \\
 Age + sex + nine biomarkers & 0.868 [0.858, 0.880] & 0.849 [0.840, 0.859] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection*{C. Seven age-trained clocks}
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Seven clocks trained to predict chronological age from the nine biomarkers, on the same 20 stratified
+splits (people with a 10-year outcome). MAE and correlation with age on the test parts; gain in 10-year AUC when the
+age-residualised gap is added to age and sex, mean with the 2.5th and 97.5th percentiles over splits. Every clock
+improved on age and sex in all 20 splits.}
+\label{tab:sevenclocks}
+\begin{tabular}{lccc}
+\toprule
+Age clock & MAE (years) & Correlation with age & AUC gain \\
+\midrule
+Boosted trees (default) & 10.99 & 0.60 & +0.011 [0.005, 0.015] \\
+Boosted trees (63 leaves) & 11.00 & 0.59 & +0.010 [0.003, 0.015] \\
+Neural network (64, 32) & 11.02 & 0.59 & +0.011 [0.007, 0.017] \\
+Random forest & 11.22 & 0.58 & +0.011 [0.004, 0.016] \\
+Boosted trees (depth 2) & 11.24 & 0.58 & +0.011 [0.007, 0.015] \\
+Ridge regression & 12.76 & 0.42 & +0.021 [0.017, 0.026] \\
+Elastic net & 12.77 & 0.42 & +0.021 [0.017, 0.026] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{D. Subgroup intervals}
+
+\begin{table}[h]
+\centering
+\footnotesize
+\caption{Gain in 10-year AUC from adding the PhenoAge gap to age and sex within each subgroup of the headline test
+set, with 95\% bootstrap intervals (1,000 resamples within the subgroup).}
+\label{tab:subci}
+\begin{tabular}{lrrc}
+\toprule
+Subgroup & People & Deaths & AUC gain [95\% interval] \\
+\midrule
+Men & 3,462 & 482 & +0.032 [0.024, 0.040] \\
+Women & 3,798 & 299 & +0.033 [0.022, 0.044] \\
+Age 20--39 & 2,721 & 34 & +0.063 [0.004, 0.121] \\
+Age 40--59 & 2,399 & 159 & +0.101 [0.067, 0.138] \\
+Age 60--79 & 2,140 & 588 & +0.084 [0.065, 0.106] \\
 \bottomrule
 \end{tabular}
 \end{table}
