@@ -3,7 +3,7 @@
 **Does a "biological age" computed from routine blood tests tell us more about who will die in the next ten years than
 chronological age already does? Or does it mostly re-encode age, missing data and population differences?**
 
-Version `0.2.0` · Python 3.9+ · numpy, pandas, scikit-learn · runs on a laptop in a few minutes
+Version `0.3.0` · Python 3.9+ · numpy, pandas, scikit-learn · runs on a laptop in a few minutes
 
 Biological-age clocks are often judged by how well they predict chronological age. That is the wrong test: a perfect age
 predictor adds nothing beyond a birth date. This audit asks the useful question, whether the clock adds information
