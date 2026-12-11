@@ -3,7 +3,7 @@
 **Does a "biological age" computed from routine blood tests tell us more about who will die in the next ten years than
 chronological age already does? Or does it mostly re-encode age, missing data and population differences?**
 
-Version `0.3.0` · Python 3.9+ · numpy, pandas, scikit-learn · runs on a laptop in a few minutes
+Version `0.3.1` · Python 3.9+ · numpy, pandas, scikit-learn · runs on a laptop in a few minutes
 
 Biological-age clocks are often judged by how well they predict chronological age. That is the wrong test: a perfect age
 predictor adds nothing beyond a birth date. This audit asks the useful question, whether the clock adds information
@@ -45,8 +45,8 @@ after the examination.
   risk, so that a model could learn it as a shortcut?).
 
 ## Results
-NHANES 1999-2010: 29,679 adults aged 20-79 eligible for linkage, 26,425 with all nine biomarkers, 5,270 deaths by
-2019. Test part: 7,260 people with a 10-year outcome (781 deaths); C-index on 7,928 (1,332 deaths).
+NHANES 1999-2010: 29,679 adults aged 20-79 eligible for linkage, 26,425 with all nine biomarkers (4,448 of them
+died by 2019; 5,270 of all 29,679 eligible). Test part: 7,260 people with a 10-year outcome (781 deaths); C-index on 7,928 (1,332 deaths).
 
 | Model for 10-year death | AUC | AUC (survey-weighted) | C-index | Brier | ECE | Calibration slope |
 |---|---|---|---|---|---|---|
