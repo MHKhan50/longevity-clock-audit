@@ -45,6 +45,8 @@ after the examination.
   risk, so that a model could learn it as a shortcut?).
 
 ## Results
+
+![Gain in 10-year death AUC by clock, age accuracy against gain, and gain by age band](figures/clock_gains.png)
 NHANES 1999-2010: 29,679 adults aged 20-79 eligible for linkage, 26,425 with all nine biomarkers (4,448 of them
 died by 2019; 5,270 of all 29,679 eligible). Test part: 7,260 people with a 10-year outcome (781 deaths); C-index on 7,928 (1,332 deaths).
 
