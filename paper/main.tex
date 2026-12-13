@@ -15,6 +15,7 @@
 \hypersetup{pdftitle={Accurate Age, Weaker Signal: An Audit of Blood-Based Biological-Age Clocks against Ten-Year Mortality in NHANES 1999-2010},pdfauthor={Muzammal Hussain}}
 \usepackage{caption}
 \usepackage{float}
+\usepackage[section]{placeins}
 \captionsetup{font=small,labelfont=bf}
 
 \newcommand{\code}[1]{\texttt{#1}}
@@ -37,7 +38,7 @@ We asked instead whether a clock adds information about death beyond age and sex
 common artefacts: an age gap that depends on age, informative missingness and uneven subgroup performance. We used
 26,425 adults aged 20--79 from NHANES 1999--2010 with nine biomarkers, linked to death records to 2019 (4,448
 deaths), and evaluated every model on held-out data over 20 random 70/30 splits. Phenotypic Age (PhenoAge) raised
-the 10-year mortality AUC over age and sex by 0.028 (range over splits 0.023 to 0.035), in all 20 splits, and came
+the 10-year mortality AUC over age and sex by 0.028 (2.5th--97.5th percentile over splits 0.023 to 0.035), in all 20 splits, and came
 within 0.005 of a model fitted to death directly. Seven clocks trained to predict age from the same biomarkers added
 less. The five non-linear ones predicted age more accurately than the two linear ones (error 11.0--11.2 against
 12.8 years) but added about half as much (+0.010 to +0.011 against +0.021), and both linear clocks beat all five in
@@ -327,13 +328,13 @@ the clocks did not change (ridge-clock gap +0.023, boosted-clock gap +0.011). Fi
 \section{Discussion}
 
 Three findings bear on how blood-based clocks are built and reported. First, PhenoAge carries real and stable
-information about death: three AUC points over age and sex, in every split, subgroup and analysis variant, close to a
-model fitted for death directly. Second, accuracy at predicting age is a misleading criterion. Among seven clocks trained
+information about death: about three AUC points over age and sex, in every split, in every subgroup large enough to test and in every analysis
+variant, close to a model fitted for death directly. Second, accuracy at predicting age is a misleading criterion. Among seven clocks trained
 on the same inputs, the five more age-accurate non-linear ones were about half as informative as the two linear
 ones, mirroring what Zhang et al.\ found for
 methylation clocks \citep{zhang2019improved}. KDM and HD, built without any mortality
-information and, for HD, barely related to age, carried about as much signal as PhenoAge. What predicts death is how
-far the blood profile departs from a healthy pattern, not how ``old'' it looks. Third, two artefacts can distort
+information and, for HD, barely related to age, carried about as much signal as PhenoAge. This suggests that what predicts death
+is how far the blood profile departs from a healthy pattern, not how ``old'' it looks. Third, two artefacts can distort
 conclusions drawn from clock gaps: the age dependence of raw gaps, and informative missingness of the inputs.
 
 For practice this suggests evaluating any proposed clock by its added value over age and sex on held-out data. Gaps
