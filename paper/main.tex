@@ -73,7 +73,10 @@ This paper is an audit rather than a new clock. On the same NHANES cycles, with 
 asks four questions. (1) Does each clock add information about 10-year death beyond age and sex, on held-out data,
 and how stable is that across splits? (2) Does a more age-accurate clock carry more information about death? (3) Is
 the age gap independent of age, or does it encode regression to the mean? (4) Is missingness of the blood panel
-itself informative, so that complete-case clocks are applied to a biased population?
+itself informative, so that complete-case clocks are applied to a biased population? The protocol (repeated held-out
+splits, intervals, and calibration reported next to discrimination) follows the author's earlier studies of chest
+X-ray, ECG and fracture classifiers \citep{hussain2026lung,hussain2026ptbxl,hussain2026fracatlas}, and a companion
+paper compares Cox regression with machine-learning survival models on the same NHANES cohort \citep{hussain2026coxml}.
 
 \section{Data}
 
