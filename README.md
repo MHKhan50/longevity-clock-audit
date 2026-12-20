@@ -209,3 +209,9 @@ bash scripts/run_mac.sh
 ## Licence and citation
 Code: MIT. See `CITATION.cff`. NHANES and the Linked Mortality Files are public-use data from CDC/NCHS; cite them as
 NCHS asks.
+
+## Authors
+
+**Muzammal Hussain**
+
+Software engineer, data scientist and AI researcher based in Glasgow, United Kingdom (ORCID: [0009-0001-2570-5686](https://orcid.org/0009-0001-2570-5686)).
