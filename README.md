@@ -1,5 +1,7 @@
 # Longevity Clock Audit
 
+[![tests](https://github.com/MHKhan50/longevity-clock-audit/actions/workflows/tests.yml/badge.svg)](https://github.com/MHKhan50/longevity-clock-audit/actions/workflows/tests.yml)
+
 **Does a "biological age" computed from routine blood tests tell us more about who will die in the next ten years than
 chronological age already does? Or does it mostly re-encode age, missing data and population differences?**
 

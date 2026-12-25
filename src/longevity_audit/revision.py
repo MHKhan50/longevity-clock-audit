@@ -72,7 +72,7 @@ def odds_ratio_ci(d: pd.DataFrame, n_boot: int = 1000, seed: int = 0) -> Dict:
     k = d[d.dead10.notna()]
     F = np.c_[k.RIDAGEYR / 10, (k.RIAGENDR == 2).astype(float), (~k.complete).astype(float)]
     y = k.dead10.values.astype(int)
-    fit = lambda i: float(np.exp(LogisticRegression(penalty=None, max_iter=5000).fit(F[i], y[i]).coef_[0][2]))
+    fit = lambda i: float(np.exp(LogisticRegression(C=np.inf, max_iter=5000).fit(F[i], y[i]).coef_[0][2]))
     r = np.random.default_rng(seed)
     boots = [fit(r.integers(0, len(y), len(y))) for _ in range(n_boot)]
     return {"odds_ratio": fit(np.arange(len(y))), "lo": float(np.quantile(boots, .025)),
